@@ -51,6 +51,29 @@ export function Button({
   );
 }
 
+/** For the few actions that everybody knows by their sign. */
+export function IconButton({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={`${shape} size-11 border-2 border-transparent text-line hover:bg-tint`}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
+
 /** Reads the chosen files and clears the input, so each choice counts once. */
 function takeFiles(input: HTMLInputElement): File[] {
   const files = [...(input.files ?? [])];

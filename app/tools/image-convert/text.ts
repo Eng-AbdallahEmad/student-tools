@@ -1,4 +1,3 @@
-import { ltr } from "../../i18n/bidi";
 import type { Localized } from "../../i18n/locales";
 import type { ImageType } from "../shared/image-info";
 import { imageText } from "../shared/image-text";
@@ -34,8 +33,6 @@ const ar = {
   question: "الصيغة المطلوبة",
   about: aboutAr,
   asWanted: "بالصيغة المطلوبة",
-  fileSize: (before: string, after: string) =>
-    `حجم الملف الآن ${ltr(after)} بدلًا من ${ltr(before)}.`,
   whitened: "الخلفية الشفافة أصبحت بيضاء، لأن JPG لا يدعم الشفافية.",
   renamed: "الصورة لم تتغيّر. كان اسم الملف فقط غير صحيح.",
   instead: (wanted: string, type: string) =>
@@ -63,8 +60,6 @@ const en: ConvertText = {
     webp: "Often smaller, but some websites do not accept it.",
   },
   asWanted: "The format you asked for",
-  fileSize: (before, after) =>
-    `The file size is now ${after} instead of ${before}.`,
   whitened:
     "The transparent background is now white, because JPG cannot keep it.",
   renamed: "The image has not changed. Only the file name was wrong.",

@@ -7,17 +7,20 @@ export interface Choice {
 
 /**
  * Radio buttons drawn as answer bubbles. A chosen bubble is filled in pencil.
- * Up to four stand in one row, and in two rows when the text is large.
+ * Up to four stand in one row, and in two rows when the text is large. Six fit
+ * when their names are as short as "4:3".
  */
 export function ChoiceBubbles({
   name,
   choices,
   value: chosen,
+  dense,
   onChange,
 }: {
   name: string;
   choices: readonly Choice[];
   value: string;
+  dense?: boolean;
   onChange: (value: string) => void;
 }) {
   const group = useRef<HTMLDivElement>(null);
@@ -32,7 +35,7 @@ export function ChoiceBubbles({
   return (
     <div
       ref={group}
-      className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] px-1 py-2 desk:max-w-160 desk:px-7 desk:py-3.5"
+      className={`grid desk:max-w-160 ${dense ? "grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] pb-1" : "grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] px-1 py-2 desk:px-7 desk:py-3.5"}`}
     >
       {choices.map(({ value, label }) => (
         <label

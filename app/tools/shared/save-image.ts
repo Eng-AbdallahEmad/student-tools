@@ -58,8 +58,12 @@ export async function savableType(
 }
 
 /** Dimensions that every phone can draw, with the same proportions. */
-export function drawable(width: number, height: number) {
-  const fit = Math.min(1, Math.sqrt(maxResultPixels / (width * height)));
+export function drawable(
+  width: number,
+  height: number,
+  mostPixels = maxResultPixels,
+) {
+  const fit = Math.min(1, Math.sqrt(mostPixels / (width * height)));
   return {
     width: Math.max(1, Math.floor(width * fit)),
     height: Math.max(1, Math.floor(height * fit)),

@@ -107,6 +107,8 @@ function arabic(
     before: "قبل",
     after: "بعد",
     done: "الصورة جاهزة",
+    fileSize: (before: string, after: string) =>
+      `حجم الملف الآن ${ltr(after)} بدلًا من ${ltr(before)}.`,
     sizeNow: (size: string) => `الحجم الآن ${ltr(size)}.`,
     newType: (from: string, to: string) => `تغيّر النوع من ${from} إلى ${to}.`,
     newDimensions: (now: [number, number], before: [number, number]) =>
@@ -201,6 +203,8 @@ function english(
     before: "Before",
     after: "After",
     done: "The image is ready",
+    fileSize: (before, after) =>
+      `The file size is now ${after} instead of ${before}.`,
     sizeNow: (size) => `The size is now ${size}.`,
     newType: (from, to) => `The type changed from ${from} to ${to}.`,
     newDimensions: (now, before) =>

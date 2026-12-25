@@ -3,6 +3,9 @@ const paths = {
   check: "m5 12.5 4.5 4.5L19 7.5",
   device: "M7 3h10v18H7zM11 18h2M10 9.5l1.6 1.6L14.5 8",
   download: "M12 4v11m-5-5 5 5 5-5M5 20h14",
+  minus: "M5 12h14",
+  plus: "M12 5v14M5 12h14",
+  turn: "M19 12a7 7 0 1 1-2.6-5.4M19 3v5h-5",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01",
   warning: "M12 4 2.8 20h18.4zM12 10v4.5M12 17.4v.1",
 };

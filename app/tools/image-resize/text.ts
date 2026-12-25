@@ -46,8 +46,6 @@ const ar = {
   asWanted: "بالأبعاد المطلوبة",
   someCapped: (count: number) =>
     `عدد الصور التي لم تصل إلى الأبعاد المطلوبة: ${count}`,
-  fileSize: (before: string, after: string) =>
-    `حجم الملف الآن ${ltr(after)} بدلًا من ${ltr(before)}.`,
   same: "الصورة بهذه الأبعاد بالفعل",
   sameWhy: "لا تحتاج إلى تغيير. يمكن استخدام الملف الأصلي كما هو.",
   rowSame: "بهذه الأبعاد بالفعل، لذلك بقيت كما هي.",
@@ -86,8 +84,6 @@ const en: ResizeText = {
   asWanted: "The dimensions you asked for",
   someCapped: (count) =>
     `${count === 1 ? "1 image" : `${count} images`} did not reach the dimensions you asked for`,
-  fileSize: (before, after) =>
-    `The file size is now ${after} instead of ${before}.`,
   same: "The image already has these dimensions",
   sameWhy: "It needs no change. You can use the original file as it is.",
   rowSame: "It already has these dimensions, so it was kept as it is.",

@@ -191,3 +191,8 @@
   font-variant-numeric: lining-nums proportional-nums;
   white-space: nowrap;
 }
+
+/* Darkens the image around the crop frame. The frame itself stays clear. */
+@utility crop-shade {
+  box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--color-ink) 60%, transparent);
+}

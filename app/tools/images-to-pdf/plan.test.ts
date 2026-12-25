@@ -80,3 +80,14 @@ describe("the size of an image", () => {
     expect(bytesFor("small", pdfLimits.images)).toBe(250_000);
   });
 });
+
+test("a smaller file aims lower than the clear one, for every image", () => {
+  const info = { type: "jpg", ...photo, mayBeTransparent: false } as const;
+  for (const bytes of [30_000, 180_000, 250_000, 400_000, 5_000_000]) {
+    const goal = (quality: "clear" | "small") => {
+      const wanted = goalFor({ bytes }, info, quality, 3);
+      return wanted.by === "size" ? wanted.bytes : NaN;
+    };
+    expect(goal("small")).toBeLessThanOrEqual(goal("clear") / 2);
+  }
+});

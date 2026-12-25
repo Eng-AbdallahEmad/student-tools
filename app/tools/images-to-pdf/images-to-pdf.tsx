@@ -36,6 +36,7 @@ import {
   emptyList,
   learn,
   undoItem,
+  unknownIn,
 } from "../shared/usable-list";
 import { useSteps, type Step } from "../shared/use-steps";
 import {
@@ -74,7 +75,15 @@ interface Done extends Remembered<Done> {
   name: "done";
   from: Chosen;
   settings: Settings;
-  made: { blob: Blob; name: string; pages: number };
+  made: {
+    blob: Blob;
+    name: string;
+    pages: number;
+    /** A transparent image got a white background. */
+    whitened: boolean;
+    /** The student asked for a smaller file, and there is none. */
+    notSmaller: boolean;
+  };
 }
 
 type State =
@@ -182,7 +191,12 @@ export function ImagesToPdf({ tool }: { tool: ToolData }) {
     check(steps.current(), [item]);
   }
 
-  async function make(from: Chosen, wanted: Settings) {
+  async function make(
+    from: Chosen,
+    wanted: Settings,
+    /** The size that the student wants to get below. */
+    tooLarge = Infinity,
+  ) {
     const { items } = from.images.list;
     const count = items.length;
     const step = steps.go({ name: "working", from, share: 0, position: 1 });
@@ -198,11 +212,12 @@ export function ImagesToPdf({ tool }: { tool: ToolData }) {
       });
     try {
       const pages = [];
+      let whitened = false;
       for (const [index, item] of items.entries()) {
         current = item;
-        const result = await item.check;
-        if (!result.ok) throw new JobError("unreadable");
-        const { info } = result;
+        const { info } = item;
+        // The button waits for this, so it is only here for the compiler.
+        if (!info) throw new JobError("failed");
         const goal = goalFor(item.shown, info, wanted.quality, count);
         const key = `${item.id} ${goal.by === "size" ? goal.bytes : ""}`;
         const known = ready.current.get(key);
@@ -218,6 +233,7 @@ export function ImagesToPdf({ tool }: { tool: ToolData }) {
               ),
             );
         ready.current.set(key, version);
+        whitened ||= Boolean(version.whitened);
         const turns = item.turns % 4;
         pages.push({
           jpg: version.blob,
@@ -236,7 +252,13 @@ export function ImagesToPdf({ tool }: { tool: ToolData }) {
         name: "done",
         from,
         settings: wanted,
-        made: { blob, name: pdfName(items[0].file.name), pages: count },
+        made: {
+          blob,
+          name: pdfName(items[0].file.name),
+          pages: count,
+          whitened,
+          notSmaller: blob.size >= tooLarge,
+        },
         earlier: from.earlier,
       });
     } catch (error) {
@@ -263,10 +285,7 @@ export function ImagesToPdf({ tool }: { tool: ToolData }) {
 
   /** Back to the images, with what is not known yet about them. */
   function open(from: Chosen) {
-    check(
-      steps.go(from),
-      from.images.list.items.filter(({ info }) => !info),
-    );
+    check(steps.go(from), unknownIn(from.images));
   }
 
   const backTo = (earlier: Done | null) =>
@@ -445,6 +464,10 @@ export function ImagesToPdf({ tool }: { tool: ToolData }) {
             <Caption>
               {t.pageNames[used.page]} · {t.qualityNames[used.quality]}
             </Caption>
+            {made.notSmaller && (
+              <p className="font-bold text-warning">{t.notSmaller}</p>
+            )}
+            {made.whitened && <p>{t.whitened}</p>}
             <Actions>
               <Button
                 icon="download"
@@ -457,7 +480,11 @@ export function ImagesToPdf({ tool }: { tool: ToolData }) {
                 onClick={() => {
                   const changed = { ...used, quality: other } as const;
                   setSettings(changed);
-                  void make(next, changed);
+                  void make(
+                    next,
+                    changed,
+                    other === "small" ? made.blob.size : undefined,
+                  );
                 }}
               >
                 {other === "small" ? t.makeSmaller : t.makeClearer}

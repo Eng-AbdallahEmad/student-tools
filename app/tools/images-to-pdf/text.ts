@@ -60,6 +60,9 @@ const ar = {
   dropRefusedName: (name: string) => `إخفاء ${name}`,
   tryAgainName: (name: string) => `المحاولة من جديد: ${name}`,
   noImages: "لا توجد صور في الملف الجديد.",
+  checkingAll: "جارٍ فتح الصور",
+  notSmaller:
+    "لم يصبح الملف أصغر. وصلت الصور إلى أصغر حجم تبقى فيه الكتابة واضحة.",
   tooMany: (count: number, limit: number) =>
     `عدد الصور ${count}، وحد هذه الأداة ${limit}. يمكن حذف بعضها، أو إنشاء ملفين.`,
   making: "جارٍ إنشاء ملف PDF",
@@ -115,6 +118,9 @@ const en: PdfText = {
   dropRefusedName: (name) => `Hide ${name}`,
   tryAgainName: (name) => `Try again: ${name}`,
   noImages: "The new file has no images.",
+  checkingAll: "Opening the images",
+  notSmaller:
+    "The file did not get smaller. The images are as small as they can be with readable writing.",
   tooMany: (count, limit) =>
     `There are ${count} images, and the limit of this tool is ${limit}. You can remove some, or create two files.`,
   making: "Creating the PDF",

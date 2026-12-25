@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
+import { PDFDocument, PDFHexString, PDFName } from "pdf-lib";
 
 import { checkEverySize, expectOnFirstScreen } from "./every-size";
 import { readPdf } from "./read-pdf";
@@ -329,3 +330,69 @@ for (const locale of ["ar", "en"] as const) {
     await checkEverySize(page);
   });
 }
+
+test("a file removed while it was opened comes back usable, also later", async ({
+  page,
+}) => {
+  await openTool(page, slug);
+  // The third file is never opened: its worker does nothing.
+  let opened = 0;
+  await page.route("**/assets/worker-*.js", (route) => {
+    opened += 1;
+    return opened === 3
+      ? route.fulfill({ contentType: "text/javascript", body: "for (;;);" })
+      : route.continue();
+  });
+  await input(page).setInputFiles([lecture, sheets, book]);
+  await expect.poll(() => opened).toBe(3);
+  await expect(rows(page).nth(1)).toContainText("3 pages");
+  await button(page, "Remove from the list: book.pdf").click();
+  await button(page, "Merge 2 files").click();
+  await expect(title(page, "The file is ready")).toBeVisible();
+  await button(page, "Change the order").click();
+  await button(page, "Undo").click();
+  await expect(rows(page).nth(2)).toContainText("100 pages");
+  await expect(button(page, "Merge 3 files")).toBeVisible();
+});
+
+test("a file that is gone when merging is named, and the others still merge", async ({
+  page,
+}, testInfo) => {
+  const paths = [lecture, sheets, book].map(({ name, buffer }) => {
+    const path = testInfo.outputPath(name);
+    writeFileSync(path, buffer);
+    return path;
+  });
+  await openTool(page, slug);
+  await input(page).setInputFiles(paths);
+  await expect(button(page, "Merge 3 files")).toBeVisible();
+  // Another program writes to it, so the browser may not read it any more.
+  await page.waitForTimeout(50);
+  writeFileSync(paths[1], Buffer.concat([sheets.buffer, Buffer.from("\n")]));
+  await button(page, "Merge 3 files").click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "The file could not be read",
+  );
+  await expect(
+    page.getByRole("main").getByText("sheets", { exact: true }),
+  ).toBeVisible();
+  await button(page, "Back to the files").click();
+  await expect(refused(page)).toContainText("sheets");
+  await button(page, "Merge 2 files").click();
+  const { data } = await save(page, "Download file");
+  expect(await texts(data)).toHaveLength(103);
+});
+
+test("Arabic answers that cannot be shown are a warning before merging", async ({
+  page,
+}) => {
+  const doc = await PDFDocument.load(pdf("form.pdf", "form").buffer);
+  const field = doc.getForm().getTextField("student").acroField;
+  field.dict.set(PDFName.of("V"), PDFHexString.fromText("سارة"));
+  for (const { dict } of field.getWidgets()) dict.delete(PDFName.of("AP"));
+  const buffer = Buffer.from(await doc.save({ updateFieldAppearances: false }));
+  await openTool(page, slug);
+  await input(page).setInputFiles([lecture, { ...lecture, buffer }]);
+  await expect(button(page, "Merge 2 files")).toBeVisible();
+  await expect(page.getByText("may not be visible")).toContainText("File 2.");
+});

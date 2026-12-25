@@ -1,13 +1,12 @@
 import { expect, test } from "vitest";
 
-import { keep, remove } from "../shared/order";
+import { keep, remove, undo } from "../shared/order";
 import { fileFrom, type PdfFile } from "./files";
 import {
   isEdited,
   pagesFor,
   picksFrom,
   turnPage,
-  undoPages,
   type PageList,
 } from "./pages";
 
@@ -15,7 +14,7 @@ const pdf = (id: number, pages: number): PdfFile => ({
   ...fileFrom(new File(["x"], `${id}.pdf`), id),
   info: {
     pages: Array.from({ length: pages }, () => ({ width: 1, height: 1 })),
-    loses: { form: false, bookmarks: false, signature: false },
+    loses: { form: false, answers: false, bookmarks: false, signature: false },
   },
 });
 const one = pdf(1, 3);
@@ -54,11 +53,11 @@ test("changed pages stay when files come and go", () => {
   const more = pagesFor([one, two, pdf(3, 1)], before);
   expect(show(more)).toBe("2.2 1.1 1.2 3.1");
   // The undo brings back what was left out, and keeps the new file.
-  expect(show(undoPages(more))).toBe("1.1 1.2 1.3 2.1 2.2 3.1");
+  expect(show(undo(more))).toBe("1.1 1.2 1.3 2.1 2.2 3.1");
 
   const less = pagesFor([one], before);
   expect(show(less)).toBe("1.1 1.2");
-  expect(show(undoPages(less))).toBe("1.1 1.2 1.3");
+  expect(show(undo(less))).toBe("1.1 1.2 1.3");
 });
 
 test("only the files that are used go to the worker", () => {

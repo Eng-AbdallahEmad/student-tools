@@ -7,8 +7,22 @@ import {
   splitForLine,
 } from "./split-file-name";
 
-/** Moves to the next line as one piece, and breaks only if it fills a line. */
-const together = "inline-block max-w-full";
+/**
+ * A line may not break after the "-" in "101-final". Only the letters beside it
+ * are held together, so a run that is wider than the page can still break. A box
+ * around the whole run would do that too, but the browser then puts it on the
+ * wrong side of the word before it.
+ */
+const unbroken = (run: string) =>
+  run.split(/([^_-](?:[_-]+[^_-](?![^_-]))*[_-]+[^_-])/).map((piece, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className="whitespace-nowrap">
+        {piece}
+      </span>
+    ) : (
+      piece
+    ),
+  );
 
 /** Not inside "v2.1" or between a bracket and its word. */
 const canBreak = (before: string | undefined, after: string) =>
@@ -20,20 +34,12 @@ function Name({ text, oneLine }: { text: string; oneLine?: boolean }) {
       {/* Breaks a line even where the rest of the text may not wrap. */}
       {!oneLine && canBreak(runs[index - 1]?.text, run) && <wbr />}
       {ltr ? (
-        <bdi dir="ltr" className={oneLine ? "whitespace-nowrap" : together}>
-          {run}
+        <bdi dir="ltr" className={oneLine ? "whitespace-nowrap" : undefined}>
+          {oneLine ? run : unbroken(run)}
         </bdi>
       ) : keep ? (
-        <span
-          className={
-            oneLine
-              ? "whitespace-nowrap"
-              : /[_-]/.test(run)
-                ? together
-                : undefined
-          }
-        >
-          {run}
+        <span className={oneLine ? "whitespace-nowrap" : undefined}>
+          {oneLine ? run : unbroken(run)}
         </span>
       ) : oneLine ? (
         run

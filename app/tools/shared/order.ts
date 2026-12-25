@@ -76,7 +76,10 @@ export function undo<Item extends Named>({
   if (last.order) {
     const all = [...items, ...last.out.map(({ item }) => item)];
     const byId = new Map(all.map((item) => [item.id, item]));
+    const before = new Set(last.order);
     const next = last.order.flatMap((id) => byId.get(id) ?? []);
+    // What was added since has no place in that order, so it stays at the end.
+    next.push(...items.filter(({ id }) => !before.has(id)));
     return { items: next, removed: rest };
   }
   const next = [...items];

@@ -71,9 +71,12 @@ export const bytesFor = (quality: QualityChoice, images: number) =>
   Math.min(mostBytes[quality], Math.floor(pdfLimits.bytes / images));
 
 /**
- * The goal for one image. It is always made again as a JPG: that takes out the
- * place and time that a camera hides in a photo, and every PDF program reads it.
- * A small JPG must not become larger by that.
+ * The goal for one image. "Small" is always well below "clear", also when the
+ * image is a small one already.
+ *
+ * It is always made again as a JPG: that takes out the place and time that a
+ * camera hides in a photo, and every PDF program reads it. A small JPG must not
+ * become larger by that.
  */
 export function goalFor(
   file: { bytes: number },
@@ -81,7 +84,9 @@ export function goalFor(
   quality: QualityChoice,
   images: number,
 ): Goal {
-  const most = bytesFor(quality, images);
   const isJpg = info.type === "jpg" && !info.heic;
-  return { by: "size", bytes: isJpg ? Math.min(most, file.bytes) : most };
+  const most = bytesFor("clear", images);
+  const clear = isJpg ? Math.min(most, file.bytes) : most;
+  const small = Math.min(bytesFor("small", images), Math.floor(clear / 2));
+  return { by: "size", bytes: quality === "clear" ? clear : small };
 }

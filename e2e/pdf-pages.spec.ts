@@ -230,3 +230,26 @@ for (const locale of ["ar", "en"] as const) {
     await checkEverySize(page);
   });
 }
+
+test("many files do not stay open in the background", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 660 });
+  const files = Array.from({ length: 12 }, (_, index) => ({
+    ...lecture,
+    name: `file ${index}.pdf`,
+  }));
+  await choosePages(page, ...files);
+  let most = 0;
+  for (let index = 0; index < 36; index += 3) {
+    const row = rows(page).nth(index);
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.locator("canvas")).toBeVisible();
+    most = Math.max(most, page.workers().length);
+  }
+  // Each open file has two workers.
+  expect(most).toBeLessThanOrEqual(6);
+  // The first one opens again, and is not empty.
+  await rows(page).first().scrollIntoViewIfNeeded();
+  await expect(rows(page).first().locator("canvas")).toBeVisible();
+  const { all, drawn } = await pictures(page);
+  expect(drawn).toBe(all);
+});

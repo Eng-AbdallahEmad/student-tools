@@ -5,7 +5,6 @@ import {
   bytesIn,
   contentsOf,
   fileFrom,
-  isChecking,
   lossesIn,
   newName,
   overLimit,
@@ -19,13 +18,20 @@ import {
   addItems,
   dropRefused,
   emptyList,
+  isChecking,
   learn,
   undoItem,
 } from "../shared/usable-list";
 
 const info = (pages: number, loses: Partial<PdfInfo["loses"]> = {}) => ({
   pages: Array.from({ length: pages }, () => ({ width: 595, height: 842 })),
-  loses: { form: false, bookmarks: false, signature: false, ...loses },
+  loses: {
+    form: false,
+    answers: false,
+    bookmarks: false,
+    signature: false,
+    ...loses,
+  },
 });
 const pdf = (id: number, pages = 1, more: Partial<PdfFile> = {}): PdfFile => ({
   ...fileFrom(new File(["x"], `${id}.pdf`), id),
@@ -100,7 +106,7 @@ test("the losses name the places of the files", () => {
       pdf(2),
       pdf(3, 1, { info: info(1, { bookmarks: true, signature: true }) }),
     ]),
-  ).toEqual({ signature: [3], form: [], bookmarks: [1, 3] });
+  ).toEqual({ signature: [3], form: [], answers: [], bookmarks: [1, 3] });
 });
 
 test("the contents say where each file went", () => {

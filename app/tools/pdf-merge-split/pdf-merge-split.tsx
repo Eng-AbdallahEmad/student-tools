@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 
 import { Actions, Button } from "../../components/button";
+import { FileName } from "../../components/file-name";
 import { NumberedSection, StatusSection } from "../../components/sheet-section";
 import { ToolPage } from "../../components/tool-page";
 import { ToolStage } from "../../components/tool-stage";
@@ -12,7 +13,7 @@ import { goBack, remember, type Remembered } from "../shared/earlier";
 import { FirstChoice, ProgressFigure } from "../shared/image-panels";
 import { Caption } from "../shared/image-parts";
 import { JobError } from "../shared/job-error";
-import { keep, moveTo, remove } from "../shared/order";
+import { keep, moveTo, remove, undo } from "../shared/order";
 import { saveFile } from "../shared/save-file";
 import { sortableText } from "../shared/sortable-list";
 import {
@@ -21,6 +22,7 @@ import {
   emptyList,
   learn,
   undoItem,
+  unknownIn,
 } from "../shared/usable-list";
 import { useSteps, type Step } from "../shared/use-steps";
 import { createQueue } from "../shared/queue";
@@ -41,7 +43,6 @@ import {
   pagesFor,
   picksFrom,
   turnPage,
-  undoPages,
   type PageList,
 } from "./pages";
 import { PagesPanel } from "./pages-panel";
@@ -82,8 +83,28 @@ type State =
   | Files
   | Pages
   | { name: "working"; from: Plan; share: number }
-  | { name: "problem"; from: Plan; problem: Problem }
+  | {
+      name: "problem";
+      from: Plan;
+      problem: Problem;
+      /** The file that did not work. It is no longer part of the plan. */
+      file?: PdfFile;
+    }
   | Done;
+
+/** The files without one that does not work, and with all changes to the pages. */
+function without(from: Plan, { id }: PdfFile, problem: Problem): Files {
+  // Its content may be another one now, so a new try has to open it again.
+  const found = { problem, info: undefined };
+  return from.name === "files"
+    ? { ...from, files: learn(from.files, id, found) }
+    : {
+        name: "files",
+        files: learn(from.list, id, found),
+        pages: { files: from.files, pages: from.pages },
+        earlier: from.earlier,
+      };
+}
 
 const problemOf = (error: unknown): Problem =>
   error instanceof JobError ? error.code : "failed";
@@ -132,6 +153,12 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
     }
   }
 
+  /** Every way back to a step that the student had before goes through here. */
+  function open(from: Plan) {
+    const step = steps.go(from);
+    if (from.name === "files") check(step, unknownIn(from.files));
+  }
+
   function choose(chosen: File[]) {
     const files = chosen.map((file) => {
       nextId.current += 1;
@@ -167,7 +194,7 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
       : picksFrom(from.files, from.pages);
     const step = steps.go({ name: "working", from, share: 0 });
     try {
-      const blob = await runAssemble(
+      const result = await runAssemble(
         files.map(({ file }) => file),
         picks,
         {
@@ -175,9 +202,16 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
           onProgress: (share) => step.update({ name: "working", from, share }),
         },
       );
+      if ("problem" in result) {
+        const { problem } = result;
+        const file = files[result.file];
+        const rest = without(from, file, problem);
+        step.update({ name: "problem", from: rest, problem, file });
+        return;
+      }
       const contents = contentsOf(files, picks);
       const made: NewFile = {
-        blob,
+        blob: result.made,
         name: newName(
           contents[0].name,
           files.length > 1 ? "merged" : "pages",
@@ -281,10 +315,10 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
             }
             onKeep={(places) => changePages((now) => keep(now, places))}
             onTurn={turn}
-            onUndo={() => changePages(undoPages)}
+            onUndo={() => changePages(undo)}
             onMake={() => void make(state)}
             onFiles={() =>
-              steps.go({
+              open({
                 name: "files",
                 files: list,
                 pages: { files, pages },
@@ -306,18 +340,20 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
             />
             <Caption>{t.keepOpen}</Caption>
             <Actions>
-              <Button variant="secondary" onClick={() => steps.go(state.from)}>
+              <Button variant="secondary" onClick={() => open(state.from)}>
                 {t.cancel}
               </Button>
             </Actions>
           </StatusSection>
         );
       case "problem": {
-        const { from, problem } = state;
+        const { from, problem, file } = state;
         const { title, text: why } = t.problems[problem];
-        const again = mayPass(problem);
+        // Without the file, "try again" would mean another result.
+        const again = !file && mayPass(problem);
         return (
           <StatusSection tone="danger" title={title}>
+            {file && <FileName name={file.shown.name} />}
             <p>{why}</p>
             <Actions>
               {again && (
@@ -325,7 +361,7 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
               )}
               <Button
                 variant={again ? "secondary" : "primary"}
-                onClick={() => steps.go(from)}
+                onClick={() => open(from)}
               >
                 {from.name === "files" ? t.backToFiles : t.backToPages}
               </Button>
@@ -351,9 +387,7 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
             </Button>
             <Button
               variant="secondary"
-              onClick={() =>
-                steps.go({ ...from, earlier: remember(state, true) })
-              }
+              onClick={() => open({ ...from, earlier: remember(state, true) })}
             >
               {from.name === "files" ? t.again : t.againPages}
             </Button>

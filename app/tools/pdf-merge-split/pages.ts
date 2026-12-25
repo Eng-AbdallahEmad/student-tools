@@ -1,4 +1,4 @@
-import { undo, type Undoable } from "../shared/order";
+import type { Undoable } from "../shared/order";
 import type { PagePick } from "./document";
 import type { PdfFile } from "./files";
 
@@ -77,17 +77,6 @@ export const turnPage = (
   ),
   removed,
 });
-
-/**
- * Pages of files that were added later are not part of an older order, and the
- * shared undo would drop them. They stay at the end.
- */
-export function undoPages(pages: PageList): PageList {
-  const next = undo(pages);
-  const back = new Set(next.items.map(({ id }) => id));
-  const later = pages.items.filter(({ id }) => !back.has(id));
-  return { ...next, items: [...next.items, ...later] };
-}
 
 /** What to copy, with files as places in the list that the worker gets. */
 export function picksFrom(files: PdfFile[], { items }: PageList) {

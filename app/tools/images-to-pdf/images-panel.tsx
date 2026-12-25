@@ -23,6 +23,7 @@ import {
   UndoNote,
   type SortableText,
 } from "../shared/sortable-list";
+import { isChecking } from "../shared/usable-list";
 import { canTryAgain, type ImageItem, type ImageList } from "./images";
 import type { PdfText } from "./text";
 
@@ -120,6 +121,8 @@ export function ImagesPanel({
   );
   const { items, removed } = list;
   const count = items.length;
+  // Until the first bytes are read, nobody knows if an image is too large.
+  const checking = isChecking(items);
   const tooMany = count > pdfLimits.images;
   const last = removed.at(-1);
   const back = onBack && (
@@ -137,7 +140,14 @@ export function ImagesPanel({
       )}
       <Actions>
         {count > 0 && !tooMany && (
-          <Button onClick={onMake}>{t.make(count)}</Button>
+          <Button
+            aria-disabled={checking || undefined}
+            onClick={() => {
+              if (!checking) onMake();
+            }}
+          >
+            {checking ? t.checkingAll : t.make(count)}
+          </Button>
         )}
         <FileButton
           variant={count > 0 ? "secondary" : "primary"}

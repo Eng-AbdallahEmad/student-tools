@@ -1,4 +1,12 @@
-import { PDFDocument } from "pdf-lib";
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFRef,
+  PDFString,
+} from "pdf-lib";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -68,10 +76,22 @@ describe("looking at a file", () => {
   });
 
   test.each([
-    ["arabic", { form: false, bookmarks: false, signature: false }],
-    ["bookmarks", { form: false, bookmarks: true, signature: false }],
-    ["form", { form: true, bookmarks: false, signature: false }],
-    ["signed", { form: false, bookmarks: false, signature: true }],
+    [
+      "arabic",
+      { form: false, answers: false, bookmarks: false, signature: false },
+    ],
+    [
+      "bookmarks",
+      { form: false, answers: false, bookmarks: true, signature: false },
+    ],
+    [
+      "form",
+      { form: true, answers: false, bookmarks: false, signature: false },
+    ],
+    [
+      "signed",
+      { form: false, answers: false, bookmarks: false, signature: true },
+    ],
   ])("%s says what a new file would lose", async (name, loses) => {
     expect((await inspect(fixture(name))).loses).toEqual(loses);
   });
@@ -196,4 +216,129 @@ describe("putting pages together", () => {
     );
     expect(text).not.toMatch(/Producer|Creator|pdf-lib|Author/);
   });
+});
+
+/** A page with two answers, stored as a value only, without a drawing of it. */
+async function formWithoutPictures(answer: string) {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 300]);
+  const form = doc.getForm();
+  const place = { x: 40, width: 200, height: 30 };
+  form.createTextField("answer").addToPage(page, { ...place, y: 200 });
+  form.createCheckBox("agree").addToPage(page, { ...place, y: 100 });
+  form.getCheckBox("agree").check();
+  form.acroForm.dict.set(PDFName.of("NeedAppearances"), doc.context.obj(true));
+  const bytes = await doc.save();
+  const value = PDFName.of("V");
+  const plain = await PDFDocument.load(bytes);
+  for (const field of plain.getForm().getFields()) {
+    if (field.getName() === "answer") {
+      field.acroField.dict.set(value, PDFHexString.fromText(answer));
+    }
+    for (const widget of field.acroField.getWidgets()) {
+      widget.dict.delete(PDFName.of("AP"));
+    }
+  }
+  return plain.save({ updateFieldAppearances: false });
+}
+const only = { file: 0, page: 0, turns: 0 };
+
+describe("a form that stores its answers without a picture of them", () => {
+  test("the answers are still there to see", async () => {
+    const source = await formWithoutPictures("Student 42");
+    expect((await inspect(source)).loses).toMatchObject({ form: true });
+    const bytes = await assemble(() => Promise.resolve(source), [only]);
+    const doc = await PDFDocument.load(bytes);
+    const notes = doc.getPage(0).node.Annots();
+    expect(notes?.size()).toBe(2);
+    for (let index = 0; index < 2; index += 1) {
+      expect(notes?.lookup(index, PDFDict).has(PDFName.of("AP"))).toBe(true);
+    }
+    // Two drawings that are not empty: the text, and the mark of the box.
+    const [pixels] = await drawPdf(bytes);
+    const dark = (top: number, bottom: number) => {
+      const width = 600 * 4;
+      const part = pixels.subarray(top * 1.5 * width, bottom * 1.5 * width);
+      return part.some((value, at) => at % 4 !== 3 && value < 60);
+    };
+    expect(dark(75, 95)).toBe(true);
+    expect(dark(175, 195)).toBe(true);
+  });
+
+  test("Arabic answers cannot be drawn, and the page says so before", async () => {
+    const { loses } = await inspect(await formWithoutPictures("طالب ٤٢"));
+    expect(loses).toMatchObject({ form: false, answers: true });
+    expect((await inspect(fixture("form"))).loses).toMatchObject({
+      form: true,
+      answers: false,
+    });
+  });
+});
+
+describe("a wrong entry that has nothing to do with the pages", () => {
+  test.each([
+    ["Dests", 5],
+    ["Names", [1, 2]],
+    ["Names", { Dests: [3] }],
+    ["Names", { Dests: { Kids: 4, Names: "Wrong" } }],
+    ["Names", { Dests: { Kids: [7, "Wrong"] } }],
+    ["OCProperties", "Wrong"],
+    ["OCProperties", { OCGs: 3, D: [1] }],
+    ["OCProperties", { OCGs: [1], D: { OFF: 9, AS: 9 } }],
+    ["AcroForm", { Fields: 3, NeedAppearances: true }],
+  ])("%s as %j", async (key, value) => {
+    const doc = await PDFDocument.load(fixture("bookmarks"));
+    // A link that leads to a name, so the list of names is needed.
+    const link = doc.getPage(0).node.Annots()?.lookup(0, PDFDict);
+    link?.delete(PDFName.of("A"));
+    link?.set(PDFName.of("Dest"), PDFString.of("chapter"));
+    doc.catalog.set(PDFName.of(key), doc.context.obj(value as string));
+    const source = await doc.save({ updateFieldAppearances: false });
+    expect((await inspect(source)).pages).toHaveLength(3);
+    const made = await assemble(
+      () => Promise.resolve(source),
+      [0, 1, 2].map((page) => ({ file: 0, page, turns: 0 })),
+    );
+    expect(await look(made)).toHaveLength(3);
+  });
+
+  test("a list of notes on a page that is not a list", async () => {
+    const doc = await PDFDocument.load(fixture("arabic"));
+    doc.getPage(0).node.set(PDFName.of("Annots"), doc.context.obj(5));
+    const source = await doc.save();
+    const made = await assemble(() => Promise.resolve(source), [only]);
+    expect(await look(made)).toHaveLength(1);
+  });
+});
+
+test("a layer that a rule hides on the screen is still hidden by it", async () => {
+  const doc = await PDFDocument.load(fixture("layers"));
+  const { context, catalog } = doc;
+  const layers = catalog.lookup(PDFName.of("OCProperties"), PDFDict);
+  const group = layers.lookup(PDFName.of("OCGs"), PDFArray).get(0) as PDFRef;
+  const view = { ViewState: "OFF" };
+  context
+    .lookup(group, PDFDict)
+    .set(PDFName.of("Usage"), context.obj({ View: view }));
+  const rule = { Event: "View", Category: ["View"], OCGs: [group] };
+  layers.set(PDFName.of("D"), context.obj({ AS: [rule] }));
+  const source = await doc.save();
+
+  const names = [fixture("arabic"), source];
+  const made = await PDFDocument.load(
+    await assemble(
+      (file) => Promise.resolve(names[file]),
+      [only, { file: 1, page: 0, turns: 0 }],
+    ),
+  );
+  const now = made.catalog.lookup(PDFName.of("OCProperties"), PDFDict);
+  const [copy] = now.lookup(PDFName.of("OCGs"), PDFArray).asArray();
+  const rules = now
+    .lookup(PDFName.of("D"), PDFDict)
+    .lookup(PDFName.of("AS"), PDFArray);
+  expect(rules.size()).toBe(1);
+  const kept = rules.lookup(0, PDFDict);
+  expect(kept.lookup(PDFName.of("Event"))).toBe(PDFName.of("View"));
+  expect(kept.lookup(PDFName.of("OCGs"), PDFArray).asArray()).toEqual([copy]);
+  expect(String(made.context.lookup(copy, PDFDict))).toContain("ViewState");
 });

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { checkEverySize, expectOnFirstScreen } from "./every-size";
+import { heicWith } from "./heic-variants";
 import { readPdf } from "./read-pdf";
 import {
   button,
@@ -246,3 +247,150 @@ for (const locale of ["ar", "en"] as const) {
     await checkEverySize(page);
   });
 }
+
+test("undo of a new order keeps the images that were added since", async ({
+  page,
+}) => {
+  await openTool(page, slug);
+  await input(page).setInputFiles([image("page 2.jpg"), image("page 1.jpg")]);
+  await button(page, "Order by name").click();
+  await expect(names(page)).toHaveText(["page 1", "page 2"]);
+  await input(page).setInputFiles([image("page 3.jpg"), image("page 4.jpg")]);
+  await expect(names(page)).toHaveCount(4);
+  await button(page, "Undo").click();
+  await expect(names(page)).toHaveText([
+    "page 2",
+    "page 1",
+    "page 3",
+    "page 4",
+  ]);
+  await expect(make(page, "4 images")).toBeVisible();
+});
+
+test.describe("images whose first bytes come late", () => {
+  /** Holds back every read of a file whose name starts with "slow". */
+  test.beforeEach(({ page }) =>
+    page.addInitScript(`{
+      const slow = new WeakSet();
+      const slice = Blob.prototype.slice;
+      const read = Blob.prototype.arrayBuffer;
+      const gate = new Promise((resolve) => { window.release = resolve; });
+      Blob.prototype.slice = function (...args) {
+        const part = slice.apply(this, args);
+        if (this.name?.startsWith("slow") || slow.has(this)) slow.add(part);
+        return part;
+      };
+      Blob.prototype.arrayBuffer = async function () {
+        if (this.name?.startsWith("slow") || slow.has(this)) await gate;
+        return read.call(this);
+      };
+    }`),
+  );
+  const release = (page: Page) =>
+    page.evaluate(() => (window as unknown as { release(): void }).release());
+
+  test("an early start does not skip the limits, and gives the real reason", async ({
+    page,
+  }) => {
+    await openTool(page, slug);
+    const size = { width: 8000, height: 6000 };
+    await input(page).setInputFiles([
+      photo,
+      image("slow notes.jpg", Buffer.from("not an image, but a long text")),
+      image("slow large.heic", heicWith({ size })),
+    ]);
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: /^(Create a PDF|Opening the images)/ })
+      .click({ force: true });
+    await release(page);
+    await expect(refused(page)).toContainText("type of file is not supported");
+    await expect(refused(page)).toContainText("dimensions are larger");
+    await make(page, "1 image").click();
+    expect((await download(page)).sizes).toHaveLength(1);
+  });
+
+  test("an image removed meanwhile comes back with its picture", async ({
+    page,
+  }) => {
+    await openTool(page, slug);
+    await input(page).setInputFiles([photo, image("slow.jpg")]);
+    await button(page, "Remove from the list: slow.jpg").click();
+    await make(page, "1 image").click();
+    await expect(title(page, "The PDF is ready")).toBeVisible();
+    await release(page);
+    await button(page, "Change the images or pages").click();
+    await button(page, "Undo").click();
+    await expect(rows(page).nth(1).locator("img")).toBeVisible();
+    await make(page, "2 images").click();
+    expect((await download(page)).sizes).toHaveLength(2);
+  });
+});
+
+/** Small JPG files, as chat apps make them. */
+const chatPhoto = (page: Page, look: "drawing" | "noise") =>
+  page.evaluate(async (kind) => {
+    const canvas = new OffscreenCanvas(1500, 1200);
+    const context = canvas.getContext("2d")!;
+    const pixels = context.createImageData(1500, 1200);
+    let seed = 7;
+    for (let at = 0; at < pixels.data.length; at += 4) {
+      seed = (seed * 16807) % 2147483647;
+      const wave = 128 + 90 * Math.sin(at / 900) + (seed % 12);
+      const value = kind === "noise" ? seed % 256 : wave;
+      pixels.data.fill(value, at, at + 3);
+      pixels.data[at + 3] = 255;
+    }
+    context.putImageData(pixels, 0, 0);
+    const blob = await canvas.convertToBlob({
+      type: "image/jpeg",
+      quality: kind === "noise" ? 0.05 : 0.75,
+    });
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  }, look);
+
+test("a smaller file is really smaller, also for photos from a chat", async ({
+  page,
+}) => {
+  await openTool(page, slug);
+  const chat = Buffer.from(await chatPhoto(page, "drawing"));
+  expect(chat.length).toBeLessThan(250_000);
+  await input(page).setInputFiles([image("a.jpg", chat), image("b.jpg", chat)]);
+  await make(page, "2 images").click();
+  const clear = await download(page);
+  await button(page, "Create a smaller file").click();
+  await expect(button(page, "Create a clearer file")).toBeVisible();
+  const small = await download(page);
+  // How much depends on the photo, because the writing has to stay readable.
+  expect(small.data.length).toBeLessThan(clear.data.length * 0.95);
+});
+
+test("when it cannot get smaller, the page says so", async ({ page }) => {
+  await openTool(page, slug);
+  const noise = Buffer.from(await chatPhoto(page, "noise"));
+  await input(page).setInputFiles([image("a.jpg", noise)]);
+  await make(page, "1 image").click();
+  const clear = await download(page);
+  await button(page, "Create a smaller file").click();
+  await expect(page.getByText("The file did not get smaller.")).toBeVisible();
+  await button(page, "Back to the earlier result").click();
+  expect((await download(page)).data.equals(clear.data)).toBe(true);
+});
+
+test("a background that becomes white is mentioned", async ({ page }) => {
+  await openTool(page, slug);
+  const note = page.getByText("The transparent background is now white");
+  await input(page).setInputFiles([photo, logo]);
+  await make(page, "2 images").click();
+  await expect(title(page, "The PDF is ready")).toBeVisible();
+  await expect(note).toBeVisible();
+  // Also when the image was already made for the file before.
+  await button(page, "Change the images or pages").click();
+  await make(page, "2 images").click();
+  await expect(note).toBeVisible();
+  await button(page, "Change the images or pages").click();
+  await button(page, "Remove from the list: logo.png").click();
+  await make(page, "1 image").click();
+  await expect(title(page, "The PDF is ready")).toBeVisible();
+  await expect(note).toHaveCount(0);
+});

@@ -1,6 +1,11 @@
 import { runJob } from "../shared/run-job";
 import type { PagePick } from "./document";
-import type { AssembleRequest, InspectRequest, InspectResult } from "./worker";
+import type {
+  AssembleRequest,
+  AssembleResult,
+  InspectRequest,
+  InspectResult,
+} from "./worker";
 
 const createWorker = () =>
   new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
@@ -19,7 +24,7 @@ export const runAssemble = (
   picks: PagePick[],
   options: { signal: AbortSignal; onProgress: (share: number) => void },
 ) =>
-  runJob<AssembleRequest, Blob>({
+  runJob<AssembleRequest, AssembleResult>({
     createWorker,
     request: { files, picks },
     ...options,

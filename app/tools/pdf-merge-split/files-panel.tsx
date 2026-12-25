@@ -9,6 +9,7 @@ import { formatBytes, formatSizes } from "../../site/format-bytes";
 import { Caption } from "../shared/image-parts";
 import { lookAlikes } from "../shared/look-alikes";
 import { pdfLimits } from "../shared/pdf-limits";
+import { isChecking } from "../shared/usable-list";
 import { RefusedList } from "../shared/refused-list";
 import {
   SortableList,
@@ -17,7 +18,6 @@ import {
 } from "../shared/sortable-list";
 import {
   bytesIn,
-  isChecking,
   lossesIn,
   mayPass,
   overLimit,

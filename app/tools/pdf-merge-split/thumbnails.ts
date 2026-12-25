@@ -39,6 +39,9 @@ async function loadLibrary() {
   return library;
 }
 
+/** Each open file has two workers and stays in memory with all its parts. */
+const mostOpen = 3;
+
 export type Thumbnails = ReturnType<typeof createThumbnails>;
 
 export function createThumbnails() {
@@ -57,7 +60,18 @@ export function createThumbnails() {
       throw error;
     }
     const known = open.get(file);
-    if (known) return known.promise;
+    if (known) {
+      // To the end of the line, because it is the latest one now.
+      open.delete(file);
+      open.set(file, known);
+      return known.promise;
+    }
+    // One picture is drawn at a time, so nobody needs the oldest file now.
+    for (const [old, task] of open) {
+      if (open.size < mostOpen) break;
+      open.delete(old);
+      await task.destroy().catch(() => {});
+    }
     const data = new Uint8Array(await file.arrayBuffer());
     if (ended) throw new Error("ended");
     const task = pdfjs.getDocument({

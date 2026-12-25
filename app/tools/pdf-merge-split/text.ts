@@ -81,6 +81,8 @@ const problemsAr: Record<Problem, ProblemText> = {
 const lossesAr: Record<keyof LossPlaces, string> = {
   signature: "يفقد التوقيع الرقمي صلاحيته.",
   form: "تصبح حقول النماذج ثابتة. يبقى المكتوب فيها، ولا يمكن تعديله.",
+  answers:
+    "تصبح حقول النماذج ثابتة. بعض المكتوب فيها قد لا يظهر، لأن الملف يحفظه دون شكله.",
   bookmarks: "لا تنتقل العلامات المرجعية، وهي قائمة العناوين الجانبية.",
 };
 
@@ -208,6 +210,8 @@ const en: MergeText = {
   losses: {
     signature: "The digital signature is no longer valid.",
     form: "Form fields become fixed. What was typed in them stays, but nobody can change it.",
+    answers:
+      "Form fields become fixed. Some of what was typed in them may not be visible, because the file stores it without its look.",
     bookmarks:
       "Bookmarks, the list of headings at the side, are not carried over.",
   },

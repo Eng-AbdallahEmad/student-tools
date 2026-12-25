@@ -36,9 +36,6 @@ export const fileFrom = (file: File, id: number): PdfFile => ({
   problem: file.size > pdfLimits.bytes ? "too-large" : undefined,
 });
 
-export const isChecking = (files: PdfFile[]) =>
-  files.some(({ info, problem }) => !info && !problem);
-
 export const pagesIn = (files: PdfFile[]) =>
   files.reduce((sum, { info }) => sum + (info?.pages.length ?? 0), 0);
 
@@ -60,6 +57,7 @@ export function lossesIn(files: PdfFile[]): LossPlaces {
   return {
     signature: having("signature"),
     form: having("form"),
+    answers: having("answers"),
     bookmarks: having("bookmarks"),
   };
 }

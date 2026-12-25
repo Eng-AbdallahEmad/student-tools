@@ -1,6 +1,7 @@
 import {
   ParseSpeeds,
   PDFArray,
+  PDFBool,
   PDFDict,
   PDFDocument,
   PDFHexString,
@@ -8,10 +9,14 @@ import {
   PDFNumber,
   PDFObjectCopier,
   PDFRef,
+  PDFStream,
   PDFString,
+  StandardFonts,
   type PDFObject,
   type PDFPage,
 } from "pdf-lib";
+
+import { JobError } from "../shared/job-error";
 
 // Reads PDF files and puts pages together. Pages are copied with everything
 // that draws them, and never drawn again, so text stays text. Runs in a worker.
@@ -20,7 +25,10 @@ export type PdfProblem = "empty" | "not-pdf" | "password" | "damaged";
 
 /** What a new file can not take over from the old ones. */
 export interface Losses {
+  /** Fields become fixed, and everything in them stays visible. */
   form: boolean;
+  /** Fields become fixed, and some of what was typed may not be visible. */
+  answers: boolean;
   bookmarks: boolean;
   signature: boolean;
 }
@@ -42,6 +50,18 @@ export interface PagePick {
 }
 
 const name = (text: string) => PDFName.of(text);
+
+// Entries of the wrong type are common in files that every program opens. The
+// library throws for them, which would stop the whole merge, so here they count
+// as missing.
+function dictAt(from: PDFDict | undefined, key: string) {
+  const value = from?.lookup(name(key));
+  return value instanceof PDFDict ? value : undefined;
+}
+function arrayAt(from: PDFDict | undefined, key: string) {
+  const value = from?.lookup(name(key));
+  return value instanceof PDFArray ? value : undefined;
+}
 
 export class PdfError extends Error {
   readonly problem: PdfProblem;
@@ -103,31 +123,36 @@ const angleOf = (page: PDFPage) =>
 
 /** Walks over all form fields. A field can hold others. */
 function* fieldsOf(form: PDFDict): Generator<PDFDict> {
-  const waiting = [form.lookupMaybe(name("Fields"), PDFArray)];
+  const waiting = [arrayAt(form, "Fields")];
   const seen = new Set<PDFDict>();
   while (waiting.length > 0) {
     const list = waiting.pop();
     for (let index = 0; index < (list?.size() ?? 0); index += 1) {
-      const field = list?.lookupMaybe(index, PDFDict);
-      if (!field || seen.has(field)) continue;
+      const field = list?.lookup(index);
+      if (!(field instanceof PDFDict) || seen.has(field)) continue;
       seen.add(field);
       yield field;
-      waiting.push(field.lookupMaybe(name("Kids"), PDFArray));
+      waiting.push(arrayAt(field, "Kids"));
     }
   }
 }
 
 function lossesOf(doc: PDFDocument): Losses {
   const { catalog } = doc;
-  const loses = { form: false, bookmarks: false, signature: false };
+  const loses = {
+    form: false,
+    answers: false,
+    bookmarks: false,
+    signature: false,
+  };
   try {
-    const outlines = catalog.lookupMaybe(name("Outlines"), PDFDict);
+    const outlines = dictAt(catalog, "Outlines");
     loses.bookmarks = outlines?.has(name("First")) ?? false;
-    const form = catalog.lookupMaybe(name("AcroForm"), PDFDict);
+    const form = dictAt(catalog, "AcroForm");
     if (form) {
       loses.form = form.has(name("XFA"));
       for (const field of fieldsOf(form)) {
-        const type = field.lookupMaybe(name("FT"), PDFName);
+        const type = field.lookup(name("FT"));
         if (type === name("Sig")) loses.signature ||= field.has(name("V"));
         else if (type) loses.form = true;
       }
@@ -141,6 +166,11 @@ function lossesOf(doc: PDFDocument): Losses {
 
 export async function inspect(bytes: Uint8Array): Promise<PdfInfo> {
   const doc = await open(bytes);
+  const loses = lossesOf(doc);
+  if (loses.form && !(await drawAnswers(doc))) {
+    loses.form = false;
+    loses.answers = true;
+  }
   return {
     pages: doc.getPages().map((page) => {
       const { width, height } = page.getCropBox();
@@ -148,8 +178,87 @@ export async function inspect(bytes: Uint8Array): Promise<PdfInfo> {
         ? { width: height, height: width }
         : { width, height };
     }),
-    loses: lossesOf(doc),
+    loses,
   };
+}
+
+/** What a field says itself, or what it takes over from the one above it. */
+function inherited(field: PDFDict, key: string): PDFObject | undefined {
+  let from: PDFDict | undefined = field;
+  // A damaged file can lead around in a circle.
+  for (let level = 0; from && level < 20; level += 1) {
+    const value = from.lookup(name(key));
+    if (value) return value;
+    from = dictAt(from, "Parent");
+  }
+  return undefined;
+}
+
+/** Did the student fill in this field? */
+function hasAnswer(field: PDFDict): boolean {
+  const value =
+    inherited(field, "FT") === name("Btn")
+      ? (field.lookup(name("AS")) ?? inherited(field, "V"))
+      : inherited(field, "V");
+  if (value instanceof PDFArray) return value.size() > 0;
+  if (value instanceof PDFStream) return true;
+  const text = keyOf(value);
+  return text !== null && text !== "" && value !== name("Off");
+}
+
+/** Does the file say what this field looks like now? */
+function hasPicture(field: PDFDict): boolean {
+  const look = dictAt(field, "AP")?.lookup(name("N"));
+  if (look instanceof PDFStream) return true;
+  const state = field.lookup(name("AS"));
+  return (
+    look instanceof PDFDict && (!(state instanceof PDFName) || look.has(state))
+  );
+}
+
+/**
+ * Some programs store only what was typed, and leave the drawing to the program
+ * that shows the file. Without the form nobody would draw it, so it is done
+ * here, before the form goes away. The font for it has no Arabic letters. Returns
+ * false when an answer could not be drawn.
+ */
+async function drawAnswers(doc: PDFDocument): Promise<boolean> {
+  const form = dictAt(doc.catalog, "AcroForm");
+  if (!form) return true;
+  const always = form.lookup(name("NeedAppearances")) === PDFBool.True;
+  const waiting = new Set<PDFDict>();
+  for (const { node } of doc.getPages()) {
+    const notes = arrayAt(node, "Annots");
+    for (let index = 0; index < (notes?.size() ?? 0); index += 1) {
+      const field = notes?.lookup(index);
+      if (
+        field instanceof PDFDict &&
+        field.lookup(name("Subtype")) === name("Widget") &&
+        hasAnswer(field) &&
+        (always || !hasPicture(field))
+      ) {
+        waiting.add(field);
+      }
+    }
+  }
+  if (waiting.size === 0) return true;
+  try {
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    for (const field of doc.getForm().getFields()) {
+      const own = field.acroField.getWidgets().map(({ dict }) => dict);
+      if (!own.some((dict) => waiting.has(dict))) continue;
+      try {
+        field.defaultUpdateAppearances(font);
+        for (const dict of own) waiting.delete(dict);
+      } catch {
+        // Letters that the font does not have. The other fields still work.
+      }
+    }
+    await doc.flush();
+  } catch {
+    // A form that is wrong in another way. Its pages are still fine.
+  }
+  return waiting.size === 0;
 }
 
 /** A link that leads to another page of the same file. */
@@ -171,26 +280,27 @@ const keyOf = (value: PDFObject | undefined): string | null =>
 /** Links can lead to a name, and the file has a list of what each name means. */
 function namedPlaces(doc: PDFDocument): Map<string, PDFObject> {
   const places = new Map<string, PDFObject>();
-  const old = doc.catalog.lookupMaybe(name("Dests"), PDFDict);
+  const old = dictAt(doc.catalog, "Dests");
   for (const [key, value] of old?.entries() ?? []) {
     places.set(key.decodeText(), value);
   }
-  const names = doc.catalog.lookupMaybe(name("Names"), PDFDict);
-  const waiting = [names?.lookupMaybe(name("Dests"), PDFDict)];
+  const names = dictAt(doc.catalog, "Names");
+  const waiting = [dictAt(names, "Dests")];
   const seen = new Set<PDFDict>();
   while (waiting.length > 0) {
     const node = waiting.pop();
     if (!node || seen.has(node)) continue;
     seen.add(node);
-    const list = node.lookupMaybe(name("Names"), PDFArray);
+    const list = arrayAt(node, "Names");
     for (let index = 0; index + 1 < (list?.size() ?? 0); index += 2) {
       const key = keyOf(list?.lookup(index));
       const value = list?.get(index + 1);
       if (key !== null && value) places.set(key, value);
     }
-    const kids = node.lookupMaybe(name("Kids"), PDFArray);
+    const kids = arrayAt(node, "Kids");
     for (let index = 0; index < (kids?.size() ?? 0); index += 1) {
-      waiting.push(kids?.lookupMaybe(index, PDFDict));
+      const kid = kids?.lookup(index);
+      if (kid instanceof PDFDict) waiting.push(kid);
     }
   }
   return places;
@@ -236,7 +346,7 @@ function detachPages(doc: PDFDocument): InnerLink[][] {
   return pages.map(({ node }) => {
     for (const key of ["B", "AA"]) node.delete(name(key));
     const links: InnerLink[] = [];
-    const annotations = node.Annots();
+    const annotations = arrayAt(node, "Annots");
     for (let index = 0; index < (annotations?.size() ?? 0); index += 1) {
       const note = annotations?.lookup(index);
       if (!(note instanceof PDFDict)) continue;
@@ -302,17 +412,16 @@ function freeze(field: PDFDict) {
   );
 }
 
-/** The layers of a file, and which of them are switched off. */
+/** The layers of a file, which of them are off, and what switches them. */
 function layersOf(doc: PDFDocument, copier: PDFObjectCopier) {
   const all: PDFObject[] = [];
   const off: PDFObject[] = [];
-  const layers = doc.catalog.lookupMaybe(name("OCProperties"), PDFDict);
-  const groups = layers?.lookupMaybe(name("OCGs"), PDFArray)?.asArray() ?? [];
-  const settings = layers?.lookupMaybe(name("D"), PDFDict);
+  const layers = dictAt(doc.catalog, "OCProperties");
+  const groups = arrayAt(layers, "OCGs")?.asArray() ?? [];
+  const settings = dictAt(layers, "D");
   const tags = (key: string) =>
     new Set(
-      settings
-        ?.lookupMaybe(name(key), PDFArray)
+      arrayAt(settings, key)
         ?.asArray()
         .map((group) => (group instanceof PDFRef ? group.tag : "")),
     );
@@ -324,10 +433,36 @@ function layersOf(doc: PDFDocument, copier: PDFObjectCopier) {
     all.push(copy);
     if (listed.has(group.tag) !== startsOff) off.push(copy);
   }
-  return { all, off };
+  // Rules such as "print this layer, but hide it on the screen".
+  const rules = (arrayAt(settings, "AS")?.asArray() ?? []).flatMap((entry) => {
+    const rule = doc.context.lookup(entry);
+    return rule instanceof PDFDict ? [copier.copy(rule)] : [];
+  });
+  return { all, off, rules };
 }
 
-/** Makes one file from the picked pages, in their order. */
+/** One of the files could not be used, and the others may be fine. */
+export class FileError extends Error {
+  /** Which of the files, counted from 0. */
+  readonly file: number;
+  readonly problem: PdfProblem | "unreadable";
+
+  constructor(file: number, error: unknown) {
+    super(`File ${file}`);
+    this.file = file;
+    this.problem =
+      error instanceof PdfError
+        ? error.problem
+        : error instanceof JobError && error.code === "unreadable"
+          ? error.code
+          : "damaged";
+  }
+}
+
+/**
+ * Makes one file from the picked pages, in their order. Throws a FileError when
+ * one of the files is the reason that it does not work.
+ */
 export async function assemble(
   read: (file: number) => Promise<Uint8Array>,
   picks: PagePick[],
@@ -336,37 +471,45 @@ export async function assemble(
   const made = await PDFDocument.create({ updateMetadata: false });
   const { context } = made;
   const copies: { ref: PDFRef; links: InnerLink[]; node: PDFDict }[] = [];
-  const layers = { all: [] as PDFObject[], off: [] as PDFObject[] };
+  const layers: ReturnType<typeof layersOf> = { all: [], off: [], rules: [] };
   const files = [...new Set(picks.map(({ file }) => file))];
 
   // One file after another, so only one of them is open at a time.
   for (const [done, file] of files.entries()) {
-    const source = await open(await read(file));
-    const links = detachPages(source);
-    const pages = source.getPages();
-    const copier = PDFObjectCopier.for(source.context, context);
-    picks.forEach((pick, index) => {
-      if (pick.file !== file) return;
-      const page = pages[pick.page];
-      const node = copier.copy(page.node);
-      node.set(
-        name("Rotate"),
-        PDFNumber.of(((angleOf(page) + pick.turns) % 4) * 90),
-      );
-      copies[index] = {
-        ref: context.register(node),
-        links: links[pick.page],
-        node,
-      };
-    });
-    const { all, off } = layersOf(source, copier);
-    layers.all.push(...all);
-    layers.off.push(...off);
+    try {
+      const source = await open(await read(file));
+      await drawAnswers(source);
+      const links = detachPages(source);
+      const pages = source.getPages();
+      const copier = PDFObjectCopier.for(source.context, context);
+      picks.forEach((pick, index) => {
+        if (pick.file !== file) return;
+        const page = pages[pick.page];
+        const node = copier.copy(page.node);
+        node.set(
+          name("Rotate"),
+          PDFNumber.of(((angleOf(page) + pick.turns) % 4) * 90),
+        );
+        copies[index] = {
+          ref: context.register(node),
+          links: links[pick.page],
+          node,
+        };
+      });
+      const { all, off, rules } = layersOf(source, copier);
+      layers.all.push(...all);
+      layers.off.push(...off);
+      layers.rules.push(...rules);
+    } catch (error) {
+      // Not enough memory, or too deep for this device. The file may be fine.
+      if (error instanceof RangeError) throw error;
+      throw new FileError(file, error);
+    }
     onProgress(((done + 1) / files.length) * 0.8);
   }
 
   copies.forEach(({ node, links }, index) => {
-    const annotations = node.lookupMaybe(name("Annots"), PDFArray);
+    const annotations = arrayAt(node, "Annots");
     for (const { annotation, target, place } of links) {
       const page = picks.findIndex(
         (pick) => pick.file === picks[index].file && pick.page === target,
@@ -389,7 +532,11 @@ export async function assemble(
       name("OCProperties"),
       context.obj({
         OCGs: layers.all,
-        D: { OFF: layers.off, Order: layers.all },
+        D: {
+          OFF: layers.off,
+          Order: layers.all,
+          ...(layers.rules.length > 0 && { AS: layers.rules }),
+        },
       }),
     );
   }

@@ -6,6 +6,8 @@ import { undo as undoLast, type Undoable } from "./order";
 /** A chosen file. With a problem, it cannot be used. */
 export interface Usable {
   id: number;
+  /** What was found in it. Missing until it was opened. */
+  info?: unknown;
   problem?: unknown;
 }
 
@@ -13,6 +15,22 @@ export interface UsableList<Item extends Usable> {
   list: Undoable<Item>;
   refused: Item[];
 }
+
+const isUnknown = ({ info, problem }: Usable) => !info && !problem;
+
+/** At least one file was not opened yet, so nobody can say if it is usable. */
+export const isChecking = (items: Usable[]) => items.some(isUnknown);
+
+/**
+ * Everything that still has to be opened, also what the student removed: an
+ * undo can bring it back at any time. Opening ends with each step, so every way
+ * back to the list has to start it again for these.
+ */
+export const unknownIn = <Item extends Usable>({ list }: UsableList<Item>) =>
+  [
+    ...list.items,
+    ...list.removed.flatMap(({ out }) => out.map(({ item }) => item)),
+  ].filter(isUnknown);
 
 export const emptyList = <Item extends Usable>(): UsableList<Item> => ({
   list: { items: [], removed: [] },

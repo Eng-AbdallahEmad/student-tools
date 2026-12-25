@@ -62,3 +62,12 @@ test("keeping some in a new order can be undone, with what changed since", () =>
   // Only a new order, with nothing left out.
   expect(text(undo(keep(list("ab"), [1, 0])))).toBe("ab");
 });
+
+test("an undone order keeps what was added after it, at the end", () => {
+  const sorted = keep(list("cab"), [1, 2, 0]);
+  const more = {
+    ...sorted,
+    items: [...sorted.items, { id: 7, letter: "x" }, { id: 8, letter: "y" }],
+  };
+  expect(text(undo(more))).toBe("cabxy");
+});

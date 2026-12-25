@@ -277,14 +277,10 @@ Decide after launch, from what students ask for.
 
 - Final site name. "أدوات الطالب" / "Student Tools" is a working name, in `app/i18n/ar.ts` and `en.ts`.
 - Site icon. There is none now, because the site name is not final. A filled answer bubble would fit the design.
-- Batch 03: when a tool changes state without a page load, announce it from a live region that is already on the page, and move the keyboard focus to the new state. The preview pages cannot show this.
-- Batch 03: check the type of dropped files. The file picker filters them, but a drop does not.
-- Batch 03, found by break-ui:
-  - Add the state "not smaller, so the original is kept". Today a larger result would look like a success.
-  - Reject empty files.
-  - Decide how much of a long name phones show. Two names that differ only in the middle can look the same.
-  - Show names such as `%D9%88%D8%A7…` as readable Arabic.
-  - Cut the clarity preview to a wide strip with writing, and handle an image that does not load.
-- Batch 03: set `maxInputBytes` in `app/tools/image-compress/limits.ts` from tests on a real phone. A test stops the tool from going live without it.
+- Batch 03, part B: decide how much of a long name phones show. Two names that differ only in the middle can look the same.
+- Batch 03, part B: let the file inputs take several images again (`multiple`). Part A handles one.
+- Batch 03: set `maxPixels` and `maxInputBytes` in `app/tools/image-compress/limits.ts` from the phone test in `README.md`. A test stops the tool from going live without them.
+- Batch 03: choose `firstQuality` in `app/tools/image-compress/search.ts` from `npm run compare-crops`.
+- Browsers inside apps such as Facebook may block downloads of files that the page made. Check on a phone before the launch.
 - Batch 09: check if the host adds a trailing slash (`/ar` to `/ar/`). If it does, use that form in links and canonical URLs, to avoid a redirect on every page load.
 - Add `eslint-plugin-jsx-a11y` when it supports ESLint 10.

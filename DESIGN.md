@@ -257,9 +257,19 @@ Long rounded bubbles.
 
 A tinted bar with a square number, then the content. The numbers are the order of filling in, so use them only for real steps. A choice between options uses the same bar as a `fieldset`.
 
+### Other size
+
+The fourth choice opens one row below the bubbles: a typed size in KB, or a quality slider, with a text link that changes between them. One at a time, so the main button stays near the first screen.
+
+- The field is a 44px rounded outline, like a button, because the student fills it in. It accepts Arabic and Latin digits.
+- A missing or wrong number is asked for only after the main button is pressed: a red outline, one line of text, and the focus in the field.
+- The slider is the browser's own, in green.
+
 ### Status bar
 
-The same bar, without a number: tint for working and success, warning tint for a cost, red for an error. Errors are announced at once, the others politely.
+The same bar, without a number: tint for working and success, warning tint for a cost, red for an error. Errors are announced at once, the others politely. The keyboard focus moves to this bar when the state changes.
+
+When the original is kept, the bar is green if the file was already small enough, and warning if it could not get smaller. Every error says what happened, what may help, and that the original has not changed.
 
 ### Bubbles
 

@@ -15,6 +15,8 @@ Free Arabic/English web tools for university students, funded by Google AdSense.
 - **The user's file never leaves the browser.** No upload, and no file name or size in analytics or error reports. This is our main promise.
 - Tool logic lives in plain TypeScript in `app/tools/<slug>/`, separate from React, so Vitest can test it. Heavy work runs in a Web Worker.
 - Load heavy libraries (WASM, PDF.js, Mediabunny) with dynamic import, only after the user picks a file. Never touch `window` during prerender.
+- Oldest supported browsers: Chrome 111, Safari 16.4, Firefox 128. Anything older gets a clear message, never a frozen page.
+- 1 KB is 1000 bytes and 1 MB is 1,000,000 bytes everywhere, so a result under a limit passes on portals that count either way.
 - Never add COOP/COEP headers: they can stop AdSense from loading.
 - Articles and tool text are files in the repo, not a CMS.
 
@@ -85,4 +87,8 @@ Arabic is designed first, not mirrored from English:
 - Playwright tests run on the built files, so rebuild before `npm run test:e2e`.
 - The states of image compress live at `/ar/tools/image-compress/preview/<state>`, with sample data, in `npm run dev` and `build-preview/` only. `worst-case` is the regression page for hard file names and sizes.
 - Large sizes and scores need the `figure` utility. `tabular-nums` makes Alexandria's digits look too far apart.
+- A heading that contains `role="status"` or `role="alert"` has no accessible name. Put the live region around the heading.
+- Safari cannot save WebP. It returns a PNG and no error, so check the type of the blob.
+- Playwright's WebKit on Windows has no `OffscreenCanvas`, so it cannot test image compress as Safari. Use a real iPhone.
+- An `OffscreenCanvas` without a context throws when it is saved.
 - Do not trim the font files to the characters in our own text. Students type course names and choose files with any name.

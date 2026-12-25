@@ -54,9 +54,9 @@ test("phones do not download the text of every tool", () => {
 test("nothing from the preview reaches production", () => {
   const text = files.filter((file) => /\.(html|js|css|data)$/.test(file));
   for (const file of text) {
-    expect(read(file)).not.toMatch(/رقم مؤقت|not tested yet|\/preview\//);
+    expect(read(file)).not.toMatch(/رقم مؤقت|not tested yet|\/preview\/|limit-test|limit-images/);
   }
-  expect(files.filter((file) => /sample|preview/.test(file))).toEqual([]);
+  expect(files.filter((file) => /sample|preview|limit-test/.test(file))).toEqual([]);
 });
 
 test("a build with NODE_ENV=development fails and publishes nothing", () => {

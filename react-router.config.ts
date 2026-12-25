@@ -15,7 +15,7 @@ export default {
     "/",
     "/404",
     ...publicPaths(toolsWithPage),
-    ...(includePlannedTools ? previewPaths() : []),
+    ...(includePlannedTools ? ["/limit-test", ...previewPaths()] : []),
   ],
 
   async buildEnd({ reactRouterConfig }) {

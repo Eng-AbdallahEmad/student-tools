@@ -8,6 +8,8 @@
     "start": "node scripts/serve-static.mjs build/client 4173",
     "typecheck": "react-router typegen && tsc",
     "build:preview": "node scripts/build-preview.mjs",
+    "phone-test": "node scripts/phone-test.mjs",
+    "compare-crops": "node scripts/compare-crops.mjs",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:e2e": "playwright test",

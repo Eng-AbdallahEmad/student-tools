@@ -5,6 +5,7 @@ import { includePlannedTools, toolsWithPage } from "./tools/registry";
 export default [
   index("routes/entry.tsx"),
   route("404", "routes/not-found.tsx"),
+  ...(includePlannedTools ? [route("limit-test", "routes/limit-test.tsx")] : []),
   route(":locale", "routes/locale.tsx", [
     index("routes/home.tsx"),
     // With ssr: false, the build rejects a loader on a route that no

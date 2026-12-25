@@ -1,0 +1,132 @@
+import { describe, expect, test } from "vitest";
+
+import { checkImage } from "./image-info";
+
+const text = (value: string) =>
+  [...value].map((letter) => letter.charCodeAt(0));
+const be = (value: number, length: number) =>
+  Array.from({ length }, (_, i) => (value >>> (8 * (length - 1 - i))) & 0xff);
+const le = (value: number, length: number) => be(value, length).reverse();
+const fill = (length: number, value = 0) =>
+  Array.from({ length }, () => value);
+const file = (...bytes: number[]) => new Blob([new Uint8Array(bytes)]);
+
+const segment = (marker: number, body: number[]) => [
+  0xff,
+  marker,
+  ...be(body.length + 2, 2),
+  ...body,
+];
+const frame = (width: number, height: number, marker = 0xc0) =>
+  segment(marker, [8, ...be(height, 2), ...be(width, 2), 3, ...fill(9)]);
+const jpg = (...parts: number[][]) =>
+  file(0xff, 0xd8, ...parts.flat(), ...segment(0xda, fill(20)));
+
+const chunk = (name: string, body: number[]) => [
+  ...be(body.length, 4),
+  ...text(name),
+  ...body,
+  0,
+  0,
+  0,
+  0,
+];
+const png = (colorType: number, ...chunks: number[][]) =>
+  file(
+    ...text("\x89PNG\r\n\x1a\n"),
+    ...chunk("IHDR", [...be(1080, 4), ...be(8000, 4), 8, colorType, 0, 0, 0]),
+    ...chunks.flat(),
+    ...chunk("IDAT", [1, 2, 3]),
+  );
+const webp = (name: string, body: number[]) =>
+  file(
+    ...text("RIFF"),
+    ...le(100, 4),
+    ...text("WEBP"),
+    ...text(name),
+    ...le(body.length, 4),
+    ...body,
+    ...fill(20),
+  );
+
+const ok = (
+  type: string,
+  width: number,
+  height: number,
+  mayBeTransparent: boolean,
+) => ({ ok: true, info: { type, width, height, mayBeTransparent } });
+const refused = (problem: string) => ({ ok: false, problem });
+
+describe("JPG", () => {
+  test("dimensions after a large EXIF block and a color profile", async () => {
+    const exif = segment(0xe1, fill(60_000));
+    const icc = segment(0xe2, fill(3000));
+    const table = segment(0xc4, fill(30, 0xff));
+    const image = jpg(exif, icc, table, [0xff], frame(4032, 3024, 0xc2));
+    expect(await checkImage(image)).toEqual(ok("jpg", 4032, 3024, false));
+  });
+
+  test("without dimensions, or cut in the header, it is damaged", async () => {
+    expect(await checkImage(jpg())).toEqual(refused("damaged"));
+    const whole = jpg(segment(0xe1, fill(500)), frame(10, 10));
+    expect(await checkImage(whole.slice(0, 200))).toEqual(refused("damaged"));
+  });
+});
+
+describe("PNG", () => {
+  test("knows which color types can be transparent", async () => {
+    expect(await checkImage(png(2))).toEqual(ok("png", 1080, 8000, false));
+    expect(await checkImage(png(6))).toEqual(ok("png", 1080, 8000, true));
+    const palette = png(3, chunk("PLTE", [1, 2, 3]), chunk("tRNS", [0]));
+    expect(await checkImage(palette)).toEqual(ok("png", 1080, 8000, true));
+  });
+
+  test("an animated PNG is refused, not flattened", async () => {
+    const animated = png(6, chunk("acTL", fill(8)));
+    expect(await checkImage(animated)).toEqual(refused("animated"));
+  });
+});
+
+describe("WebP", () => {
+  test("the three kinds", async () => {
+    const lossy = [0, 0, 0, 0x9d, 0x01, 0x2a, ...le(1600, 2), ...le(1200, 2)];
+    expect(await checkImage(webp("VP8 ", lossy))).toEqual(
+      ok("webp", 1600, 1200, false),
+    );
+    const bits = 1599 | (1199 << 14);
+    expect(await checkImage(webp("VP8L", [0x2f, ...le(bits, 4)]))).toEqual(
+      ok("webp", 1600, 1200, true),
+    );
+    const large = [0x10, 0, 0, 0, ...le(69_999, 3), ...le(99, 3)];
+    expect(await checkImage(webp("VP8X", large))).toEqual(
+      ok("webp", 70_000, 100, true),
+    );
+  });
+
+  test("an animated WebP is refused", async () => {
+    const animated = webp("VP8X", [0x02, 0, 0, 0, ...le(99, 3), ...le(99, 3)]);
+    expect(await checkImage(animated)).toEqual(refused("animated"));
+  });
+});
+
+describe("other files", () => {
+  test("an empty file", async () => {
+    expect(await checkImage(file())).toEqual(refused("empty"));
+  });
+
+  test("a PDF, a HEIC photo and a tiny file, whatever their name", async () => {
+    const pdf = file(...text("%PDF-1.7 and more text"));
+    const heic = file(0, 0, 0, 24, ...text("ftypheic"), ...fill(20));
+    for (const other of [pdf, heic, file(0xff, 0xd8)]) {
+      expect(await checkImage(other)).toEqual(refused("wrong-type"));
+    }
+  });
+
+  test("a file that can no longer be read", async () => {
+    const gone = file(...fill(50, 1));
+    gone.slice = () => {
+      throw new DOMException("gone", "NotReadableError");
+    };
+    expect(await checkImage(gone)).toEqual(refused("unreadable"));
+  });
+});

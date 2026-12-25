@@ -20,7 +20,7 @@ Free Arabic/English web tools for university students, funded by Google AdSense.
 
 ## Design
 
-`DESIGN.md` is the source of truth for color, type, spacing and motion. `PRODUCT.md` holds product facts. Until batch 02 creates `DESIGN.md`, do not style anything.
+`DESIGN.md` is the source of truth for color, type, spacing and motion. `PRODUCT.md` holds product facts. `docs/design/approved/` holds the approved mockups, also for tools that are not built yet.
 
 Which skill does what:
 
@@ -83,3 +83,6 @@ Arabic is designed first, not mirrored from English:
 - In `npm run dev`, unknown URLs log a hydration warning from React Router's own fallback. The built site serves `404.html` instead.
 - In Arabic text the browser shows "4×6" as "6×4" and reverses "1-3, 7". Use `<bdi dir="ltr">` in components and `ltr()` in plain strings. `<bdi>` alone does not fix ranges.
 - Playwright tests run on the built files, so rebuild before `npm run test:e2e`.
+- The states of image compress live at `/ar/tools/image-compress/preview/<state>`, with sample data, in `npm run dev` and `build-preview/` only. `worst-case` is the regression page for hard file names and sizes.
+- Large sizes and scores need the `figure` utility. `tabular-nums` makes Alexandria's digits look too far apart.
+- Do not trim the font files to the characters in our own text. Students type course names and choose files with any name.

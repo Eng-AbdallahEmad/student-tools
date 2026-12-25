@@ -41,7 +41,7 @@ If Claude gets the same thing wrong twice, stop correcting. Use `/rewind` or `/c
 
 **Release 1**
 - [x] 01 Foundation, no styling
-- [ ] 02 Design direction
+- [x] 02 Design direction
 - [ ] 03 Tool shell + image compress
 - [ ] 04 Image crop, resize, convert
 - [ ] 05 PDF merge/split + images to PDF
@@ -276,6 +276,7 @@ Decide after launch, from what students ask for.
 (Ideas that come up during a batch go here.)
 
 - Final site name. "أدوات الطالب" / "Student Tools" is a working name, in `app/i18n/ar.ts` and `en.ts`.
-- Site icon, in batch 02. There is none now.
+- Site icon. There is none now, because the site name is not final. A filled answer bubble would fit the design.
+- Batch 03: set `maxInputBytes` in `app/tools/image-compress/limits.ts` from tests on a real phone. A test stops the tool from going live without it.
 - Batch 09: check if the host adds a trailing slash (`/ar` to `/ar/`). If it does, use that form in links and canonical URLs, to avoid a redirect on every page load.
 - Add `eslint-plugin-jsx-a11y` when it supports ESLint 10.

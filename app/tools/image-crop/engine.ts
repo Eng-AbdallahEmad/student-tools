@@ -2,7 +2,12 @@ import { contextOf, release } from "../shared/image-canvas";
 import type { SavedImage } from "../shared/image-file";
 import type { ImageInfo } from "../shared/image-info";
 import { closePhoto, openPhoto } from "../shared/open-photo";
-import { drawable, encodeCanvas, savableType } from "../shared/save-image";
+import {
+  drawable,
+  encodeCanvas,
+  savableType,
+  whitenFor,
+} from "../shared/save-image";
 import { turnedSize, type Frame, type Size, type Turns } from "./frame";
 
 export interface CropRequest {
@@ -53,7 +58,9 @@ export async function cropImage(
   onProgress(0.7);
 
   const type = await savableType(info.type, canvas, info.mayBeTransparent);
+  const whitened = whitenFor(type, canvas, info);
   const image = await encodeCanvas(canvas, type);
   release(canvas);
-  return { ...image, original };
+  const wanted = { width: frame.width, height: frame.height };
+  return { ...image, original, wanted, whitened };
 }

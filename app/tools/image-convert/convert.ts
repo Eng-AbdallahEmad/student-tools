@@ -1,7 +1,12 @@
 import { splitExtension } from "../../components/split-file-name";
 import type { Finished } from "../shared/batch";
 import { isNamedLike } from "../shared/file-names";
-import { withChanges, type Changes, type Chosen } from "../shared/image-file";
+import {
+  withChanges,
+  type Chosen,
+  type SavedImage,
+  type Version,
+} from "../shared/image-file";
 import {
   mimeTypes,
   shownSize,
@@ -10,7 +15,7 @@ import {
   type ImageType,
 } from "../shared/image-info";
 import { runImageJob } from "../shared/run-image-job";
-import type { convertImage, Converted } from "./engine";
+import type { convertImage } from "./engine";
 
 export const imageTypes: ImageType[] = ["jpg", "png", "webp"];
 
@@ -18,7 +23,7 @@ export type ConvertDone =
   | Extract<Finished, { name: "kept" }>
   | {
       name: "done";
-      version: Converted & { changes: Changes };
+      version: Version;
       /** The content was right already, and only the name was wrong. */
       renamed?: true;
       /** This browser cannot save the type that the student wanted. */
@@ -28,11 +33,11 @@ export type ConvertDone =
 type Run = (
   request: Parameters<typeof convertImage>[0],
   options: { signal: AbortSignal; onProgress: (share: number) => void },
-) => Promise<Converted>;
+) => Promise<SavedImage>;
 
 /** Converts one image in its own worker. See runJob for how it ends. */
 const runConvert: Run = (request, options) =>
-  runImageJob<typeof request, Converted>({
+  runImageJob<typeof request, SavedImage>({
     createWorker: () =>
       new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }),
     request,
@@ -60,7 +65,6 @@ export async function convert(
         type: to,
         ...size,
         original: size,
-        whitened: false,
         changes: {
           type: extension
             ? { from: extension.toUpperCase(), to: to.toUpperCase() }

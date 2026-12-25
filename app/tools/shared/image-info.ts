@@ -10,7 +10,7 @@ export const mimeTypes: Record<ImageType, string> = {
 export interface ImageInfo {
   /** What is in the file, or the closest type for a photo that is HEIC. */
   type: ImageType;
-  /** As stored in the file, before EXIF rotation. */
+  /** As stored in the file, before EXIF rotation. HEIC has no EXIF rotation. */
   width: number;
   height: number;
   /** False only when the file cannot have transparent parts. */
@@ -212,9 +212,83 @@ function* boxesIn(view: DataView, start: number, end: number) {
   }
 }
 
+interface HeicBox {
+  name: string;
+  start: number;
+  end: number;
+}
+
 /**
- * A HEIC file lists the properties of all its images together: the photo, its
- * tiles and a small preview. The photo has the largest dimensions.
+ * The properties of the photo itself, in the order in which a decoder applies
+ * them. Tiles, a preview and other images have their own in the same file. Null
+ * when the file does not say which ones belong to the photo.
+ */
+function ownProperties(
+  meta: DataView,
+  boxes: HeicBox[],
+  all: HeicBox[],
+): HeicBox[] | null {
+  const primary = boxes.find(({ name }) => name === "pitm");
+  if (!primary) return null;
+  const photo =
+    meta.getUint8(primary.start) === 0
+      ? meta.getUint16(primary.start + 4)
+      : meta.getUint32(primary.start + 4);
+
+  for (const { name, start, end } of boxes) {
+    if (name !== "ipma") continue;
+    const longIds = meta.getUint8(start) > 0;
+    const longIndexes = (meta.getUint8(start + 3) & 1) === 1;
+    let at = start + 8;
+    while (at + 3 <= end) {
+      const id = longIds ? meta.getUint32(at) : meta.getUint16(at);
+      at += longIds ? 4 : 2;
+      const count = meta.getUint8(at);
+      at += 1;
+      const length = count * (longIndexes ? 2 : 1);
+      if (at + length > end) return null;
+      if (id === photo) {
+        // The first bit says "essential". Counting starts at 1.
+        return Array.from({ length: count }, (_, index) =>
+          longIndexes
+            ? meta.getUint16(at + index * 2) & 0x7fff
+            : meta.getUint8(at + index) & 0x7f,
+        ).flatMap((number) => all[number - 1] ?? []);
+      }
+      at += length;
+    }
+  }
+  return null;
+}
+
+/** The dimensions as the decoder gives them, after its cut and its turns. */
+function heicSize(meta: DataView, all: HeicBox[], own: HeicBox[] | null) {
+  let size = { width: 0, height: 0 };
+  // Without a list, the photo is the largest image in the file.
+  for (const { name, start, end } of own ?? all) {
+    if (name !== "ispe" || end - start < 12) continue;
+    const width = meta.getUint32(start + 4);
+    const height = meta.getUint32(start + 8);
+    if (width * height > size.width * size.height) size = { width, height };
+  }
+  for (const { name, start, end } of own ?? all) {
+    if (name === "clap" && own && end - start >= 16) {
+      const share = (at: number) =>
+        Math.round(meta.getUint32(at) / Math.max(1, meta.getUint32(at + 4)));
+      size = {
+        width: Math.min(size.width, share(start)),
+        height: Math.min(size.height, share(start + 8)),
+      };
+    } else if (name === "irot" && meta.getUint8(start) % 2 === 1) {
+      size = { width: size.height, height: size.width };
+    }
+  }
+  return size;
+}
+
+/**
+ * Reads the list at the start of a HEIC file: which images are in it, and what
+ * is known about each. The photo itself is not opened.
  */
 async function readHeic(reader: Reader): Promise<FileCheck> {
   let offset = 0;
@@ -231,41 +305,35 @@ async function readHeic(reader: Reader): Promise<FileCheck> {
     const meta = size <= 4_000_000 ? await reader.read(offset, size) : null;
     if (!meta) return refuse("damaged");
 
-    const inside = (name: string, start: number, end: number) =>
-      [...boxesIn(meta, start, end)].filter((box) => box.name === name);
-    const properties = inside("iprp", 12, size)
-      .flatMap(({ start, end }) => inside("ipco", start, end))
-      .flatMap(({ start, end }) => [...boxesIn(meta, start, end)]);
+    const top = [...boxesIn(meta, 12, size)];
+    const inside = (boxes: HeicBox[], name: string) =>
+      boxes
+        .filter((box) => box.name === name)
+        .flatMap(({ start, end }) => [...boxesIn(meta, start, end)]);
+    const lists = inside(top, "iprp");
+    const all = inside(lists, "ipco");
+    const { width, height } = heicSize(
+      meta,
+      all,
+      ownProperties(meta, [...top, ...lists], all),
+    );
 
-    let photo = { width: 0, height: 0 };
-    let turned = false;
-    let wideColor = false;
-    for (const { name, start, end } of properties) {
-      if (name === "ispe" && end - start >= 12) {
-        const width = meta.getUint32(start + 4);
-        const height = meta.getUint32(start + 8);
-        if (width * height > photo.width * photo.height) {
-          photo = { width, height };
-        }
-      } else if (name === "irot" && end > start) {
-        turned = meta.getUint8(start) % 2 === 1;
-      } else if (name === "colr" && end - start >= 6) {
-        const profile = ascii(meta, start, Math.min(end - start, 4096));
-        wideColor ||= profile.startsWith("nclx")
-          ? meta.getUint16(start + 4) === 12
-          : profile.replaceAll("\0", "").includes("Display P3");
-      }
-    }
-    const check = found("jpg", photo.width, photo.height, false);
+    const textOf = ({ start, end }: HeicBox) =>
+      ascii(meta, start, Math.min(end - start, 4096)).replaceAll("\0", "");
+    // A second image holds the transparency, under one of these two names.
+    const transparent = all.some(
+      (box) => box.name === "auxC" && /auxid:1$|:alpha$/.test(textOf(box)),
+    );
+    const wideColor = all.some((box) => {
+      if (box.name !== "colr" || box.end - box.start < 6) return false;
+      const isNumbered = ascii(meta, box.start, 4) === "nclx";
+      return isNumbered
+        ? meta.getUint16(box.start + 4) === 12
+        : textOf(box).includes("Display P3");
+    });
+    const check = found("jpg", width, height, transparent);
     return check.ok
-      ? {
-          ok: true,
-          info: {
-            ...check.info,
-            ...(turned ? { turned } : {}),
-            heic: { wideColor },
-          },
-        }
+      ? { ok: true, info: { ...check.info, heic: { wideColor } } }
       : check;
   }
   return refuse("damaged");

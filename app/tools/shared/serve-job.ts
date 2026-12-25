@@ -15,6 +15,12 @@ export function serveJob<Request, Result>(
 ) {
   const send = (message: JobMessage<Result>) => self.postMessage(message);
 
+  // A library can fail where no caller waits for it. Without this, the page
+  // would wait for an answer that never comes.
+  self.addEventListener("unhandledrejection", (event) => {
+    event.preventDefault();
+    send({ type: "failed", code: "failed" });
+  });
   self.addEventListener("message", (event: MessageEvent<Request>) => {
     work(event.data, (share) => send({ type: "progress", share })).then(
       (result) => send({ type: "done", result }),

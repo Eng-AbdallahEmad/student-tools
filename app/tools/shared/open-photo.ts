@@ -2,7 +2,13 @@
 // its address (see public/licenses/libheif.txt).
 import decoderUrl from "libheif-js/libheif-wasm/libheif-bundle.mjs?url";
 
-import { contextOf, openImage, release, type Canvas } from "./image-canvas";
+import {
+  contextOf,
+  openImage,
+  release,
+  whyNotOpened,
+  type Canvas,
+} from "./image-canvas";
 import type { ImageInfo } from "./image-info";
 import { JobError } from "./job-error";
 
@@ -24,6 +30,7 @@ interface Heif {
 const longestLoad = 180_000;
 
 async function loadDecoder(stillThere: () => void): Promise<Heif> {
+  let start: () => Heif | Promise<Heif>;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const beat = setInterval(stillThere, 10_000);
   try {
@@ -31,16 +38,17 @@ async function loadDecoder(stillThere: () => void): Promise<Heif> {
       timer = setTimeout(() => reject(new Error("slow")), longestLoad);
     });
     const loaded = import(/* @vite-ignore */ decoderUrl) as Promise<{
-      default: () => Heif | Promise<Heif>;
+      default: typeof start;
     }>;
-    const { default: start } = await Promise.race([loaded, tooLong]);
-    return await start();
+    ({ default: start } = await Promise.race([loaded, tooLong]));
   } catch {
-    throw new JobError("load");
+    throw new JobError("decoder");
   } finally {
     clearInterval(beat);
     clearTimeout(timer);
   }
+  // It is here now. If it cannot start, that is the memory of this phone.
+  return start();
 }
 
 /** The photo in the colors of the web, which is what every canvas has. */
@@ -58,7 +66,7 @@ function draw(photo: HeifImage, wideColor: boolean): Promise<Canvas> {
   return new Promise((resolve, reject) => {
     photo.display(pixels, (data) => {
       if (!data) {
-        reject(new JobError("damaged"));
+        reject(whyNotOpened({ width, height }));
         return;
       }
       try {
@@ -94,7 +102,7 @@ export async function openPhoto(
   stillThere();
   const photos = new HeifDecoder().decode(bytes);
   const photo = photos.find((image) => image.is_primary()) ?? photos.at(0);
-  if (!photo) throw new JobError("damaged");
+  if (!photo) throw whyNotOpened(info);
   return draw(photo, info.heic.wideColor);
 }
 

@@ -1,9 +1,8 @@
 import { expect, test } from "vitest";
 
-import { chosenFrom } from "../shared/image-file";
+import { chosenFrom, type SavedImage } from "../shared/image-file";
 import type { ImageInfo, ImageType } from "../shared/image-info";
 import { convert } from "./convert";
-import type { Converted } from "./engine";
 
 const options = {
   signal: new AbortController().signal,
@@ -18,7 +17,7 @@ const info = (type: ImageType, more: Partial<ImageInfo> = {}): ImageInfo => ({
 });
 const chosen = (name: string) => chosenFrom(new File(["abc"], name));
 const never = () => Promise.reject(new Error("converted"));
-const giving = (type: ImageType) => (): Promise<Converted> =>
+const giving = (type: ImageType) => (): Promise<SavedImage> =>
   Promise.resolve({
     blob: new Blob(["x"]),
     bytes: 1,
@@ -26,7 +25,6 @@ const giving = (type: ImageType) => (): Promise<Converted> =>
     width: 40,
     height: 30,
     original: { width: 40, height: 30 },
-    whitened: false,
   });
 
 test("an image that has the type already is not saved again", async () => {

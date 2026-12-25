@@ -119,7 +119,10 @@ interface ResultProps {
   file: ImageFile;
   resultBytes: number;
   changes?: Changes;
+  /** Size of the result before this one, which is not lost. */
+  earlierBytes?: number;
   onDownload?: () => void;
+  onBack?: () => void;
 }
 
 export function DonePanel({
@@ -129,8 +132,10 @@ export function DonePanel({
   goal,
   changes,
   noQuality,
+  earlierBytes,
   onDownload,
   onSetSize,
+  onBack,
   onAnother,
 }: ResultProps & {
   goal: Goal;
@@ -186,6 +191,7 @@ export function DonePanel({
             {t.useSize}
           </Button>
         )}
+        <BackButton t={t} bytes={earlierBytes} onBack={onBack} />
         <Button variant="secondary" onClick={onAnother}>
           {t.another}
         </Button>
@@ -201,7 +207,9 @@ export function TargetMissedPanel({
   resultBytes,
   targetBytes,
   changes,
+  earlierBytes,
   onDownload,
+  onBack,
   onGoSmaller,
   onChangeTarget,
   onAnother,
@@ -258,6 +266,7 @@ export function TargetMissedPanel({
         <Button variant="secondary" onClick={onChangeTarget}>
           {t.changeTarget}
         </Button>
+        <BackButton t={t} bytes={earlierBytes} onBack={onBack} />
         <Button variant="secondary" onClick={onAnother}>
           {t.another}
         </Button>

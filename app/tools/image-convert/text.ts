@@ -32,7 +32,6 @@ const ar = {
   question: "الصيغة المطلوبة",
   about: aboutAr,
   asWanted: "بالصيغة المطلوبة",
-  whitened: "الخلفية الشفافة أصبحت بيضاء، لأن JPG لا يدعم الشفافية.",
   renamed: "الصورة لم تتغيّر. كان اسم الملف فقط غير صحيح.",
   instead: (wanted: string, type: string) =>
     `هذا المتصفح لا يحفظ ${wanted}، لذلك حُفظت الصورة بصيغة ${type}.`,
@@ -57,8 +56,6 @@ const en: ConvertText = {
     webp: "Often smaller, but some websites do not accept it.",
   },
   asWanted: "The format you asked for",
-  whitened:
-    "The transparent background is now white, because JPG cannot keep it.",
   renamed: "The image has not changed. Only the file name was wrong.",
   instead: (wanted, type) =>
     `This browser cannot save ${wanted}, so the image was saved as ${type}.`,

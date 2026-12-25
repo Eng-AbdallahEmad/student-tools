@@ -75,6 +75,13 @@ function hasRoomFor({ width, height }: { width: number; height: number }) {
 }
 
 /**
+ * Why a decoder gave nothing. It does not say, and a phone without memory must
+ * not blame the photo.
+ */
+export const whyNotOpened = (dimensions: { width: number; height: number }) =>
+  new JobError(hasRoomFor(dimensions) ? "damaged" : "failed");
+
+/**
  * The browser gives one error for every image that it cannot open, so this finds
  * out why. Pass the dimensions from the first bytes of the file. Without them,
  * the image was open before, so it cannot be damaged.
@@ -88,7 +95,6 @@ export async function openImage(
     return await createImageBitmap(file);
   } catch {
     if (!(await canRead(file))) throw new JobError("unreadable");
-    const damaged = dimensions !== undefined && hasRoomFor(dimensions);
-    throw new JobError(damaged ? "damaged" : "failed");
+    throw dimensions ? whyNotOpened(dimensions) : new JobError("failed");
   }
 }

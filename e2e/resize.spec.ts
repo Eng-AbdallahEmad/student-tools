@@ -107,6 +107,38 @@ test("a missing number is asked for, and the result can be changed", async ({
   await expect(page.getByText("1000×750", { exact: true })).toBeVisible();
 });
 
+test("the focus stays in the field while a number is typed", async ({
+  page,
+}) => {
+  await open(page);
+  await input(page).setInputFiles(image("photo.jpg"));
+  await page.getByRole("checkbox", { name: "Keep the ratio" }).uncheck();
+  await button(page, "Resize image").click();
+  await button(page, "Resize image").click();
+  await expect(field(page, "Width")).toBeFocused();
+  await page.keyboard.type("1200");
+  await expect(field(page, "Width")).toHaveValue("1200");
+  await expect(field(page, "Height")).toHaveValue("");
+  // Asking again leads to the field that is still empty.
+  await button(page, "Resize image").click();
+  await expect(field(page, "Height")).toBeFocused();
+});
+
+test("a very large size keeps its ratio when the lock is turned off", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await open(page);
+  await input(page).setInputFiles(image("photo.jpg"));
+  await field(page, "Width").fill("10000");
+  await page.getByRole("checkbox", { name: "Keep the ratio" }).uncheck();
+  await expect(page.getByText("will look stretched")).toHaveCount(0);
+  await button(page, "Resize image").click();
+  const { data } = await save(page, "Download image");
+  const { width, height } = await look(page, data);
+  expect(width / height).toBeCloseTo(2000 / 1500, 2);
+});
+
 test("several images keep their own ratio and type, in one ZIP", async ({
   page,
 }) => {

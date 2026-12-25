@@ -105,6 +105,79 @@ describe("HEIC", () => {
     });
   });
 
+  describe("only what belongs to the photo counts", () => {
+    /** Image 7 is the photo. It has these properties, counted from 1. */
+    const linked = (long: boolean, own: number[], ...all: number[][]) => {
+      const number = (index: number) =>
+        long ? be(0x8000 | index, 2) : [0x80 | index];
+      return file(
+        ...box("ftyp", [...text("heic"), ...be(0, 4), ...text("heic")]),
+        ...box("meta", [
+          ...be(0, 4),
+          ...box("pitm", [...be(0, 4), ...be(7, 2)]),
+          ...box("iprp", [
+            ...box("ipco", all.flat()),
+            ...box("ipma", [
+              ...be(long ? 1 : 0, 4),
+              ...be(2, 4),
+              ...[...be(3, 2), 1, ...number(1)],
+              ...[...be(7, 2), own.length, ...own.flatMap(number)],
+            ]),
+          ]),
+        ]),
+        ...box("mdat", fill(50)),
+      );
+    };
+    const cut = (width: number, height: number) =>
+      box("clap", [
+        ...[...be(width * 2, 4), ...be(2, 4)],
+        ...[...be(height, 4), ...be(1, 4)],
+        ...fill(16),
+      ]);
+    const turn = (quarters: number) => box("irot", [quarters]);
+    const small = size(9000, 9000); // Belongs to image 3, not to the photo.
+
+    test.each([
+      ["its own turn", [2, 3], [turn(1), turn(0)], [3024, 4032]],
+      [
+        "not the turn of another image",
+        [2, 4],
+        [turn(1), turn(0)],
+        [4032, 3024],
+      ],
+      ["its cut", [2, 3], [cut(4000, 3000)], [4000, 3000]],
+      [
+        "a cut and then a turn",
+        [2, 3, 4],
+        [cut(4000, 3000), turn(3)],
+        [3000, 4000],
+      ],
+      ["two turns", [2, 3, 4], [turn(1), turn(1)], [4032, 3024]],
+    ])("%s", async (_, own, more, [width, height]) => {
+      for (const long of [false, true]) {
+        const check = await checkImage(
+          linked(long, own, small, size(4032, 3024), ...more),
+        );
+        if (!check.ok) throw new Error(check.problem);
+        expect(shownSize(check.info)).toEqual({ width, height });
+      }
+    });
+  });
+
+  test.each([
+    ["urn:mpeg:hevc:2015:auxid:1", true],
+    ["urn:mpeg:mpegB:cicp:systems:auxiliary:alpha", true],
+    ["urn:mpeg:hevc:2015:auxid:2", false],
+    ["urn:com:apple:photo:2020:aux:hdrgainmap", false],
+  ])("a second image called %s means transparency: %s", async (name, alpha) => {
+    const second = box("auxC", [...be(0, 4), ...text(name), 0]);
+    const check = await checkImage(heic("heic", size(640, 480), second));
+    expect(check).toMatchObject({
+      ok: true,
+      info: { mayBeTransparent: alpha },
+    });
+  });
+
   test("normal colors, and no turn", async () => {
     const check = await checkImage(
       heic("heic", size(640, 480), colors("sRGB")),

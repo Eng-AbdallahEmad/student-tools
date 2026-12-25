@@ -14,7 +14,7 @@ export type Problem = FileProblem | JobErrorCode;
 
 /** The reasons for which the same file may work the next time. */
 export const mayPass = (problem: Problem) =>
-  ["load", "stuck", "failed", "unreadable"].includes(problem);
+  ["load", "decoder", "stuck", "failed", "unreadable"].includes(problem);
 
 /** A chosen file, and what its first bytes say about it. */
 export interface Chosen {
@@ -38,12 +38,19 @@ export interface SavedImage {
   height: number;
   /** Dimensions of the original as people see it, after EXIF rotation. */
   original: { width: number; height: number };
+  /** What the page promised, when a limit can make the result smaller. */
+  wanted?: { width: number; height: number };
+  /** Transparent parts became white, because JPG cannot keep them. */
+  whitened?: boolean;
 }
 
 /** Changes that the student may not expect. */
 export interface Changes {
   type?: { from: string; to: string };
   dimensions?: { now: [number, number]; before: [number, number] };
+  /** Fewer pixels than the page promised, because no phone could save them. */
+  capped?: { now: [number, number]; wanted: [number, number] };
+  whitened?: boolean;
 }
 
 /** An image that a tool made, with what is different about it. */
@@ -53,7 +60,8 @@ export function withChanges<Image extends SavedImage>(
   from: string,
   image: Image,
 ): Image & { changes: Changes } {
-  const { type, width, height, original } = image;
+  const { type, width, height, original, wanted, whitened } = image;
+  const now: [number, number] = [width, height];
   return {
     ...image,
     changes: {
@@ -64,7 +72,12 @@ export function withChanges<Image extends SavedImage>(
       dimensions:
         width === original.width && height === original.height
           ? undefined
-          : { now: [width, height], before: [original.width, original.height] },
+          : { now, before: [original.width, original.height] },
+      capped:
+        wanted && width * height < wanted.width * wanted.height
+          ? { now, wanted: [wanted.width, wanted.height] }
+          : undefined,
+      whitened,
     },
   };
 }

@@ -17,6 +17,7 @@ import {
   drawable,
   encodeCanvas,
   hasTransparency,
+  whitenFor,
 } from "../shared/save-image";
 import type { Goal } from "./goal";
 import { maxTries, searchUnderTarget, type Clarity } from "./search";
@@ -63,6 +64,7 @@ export async function compressImage({
   const full = drawn(photo, width, height);
   closePhoto(photo);
   const type = await resultType(info.type, () => full, info);
+  const whitened = whitenFor(type, full, info);
   advance(2);
 
   const encode = async (w: number, h: number, quality: number) => {
@@ -86,7 +88,7 @@ export async function compressImage({
           encode,
         });
   release(full);
-  return { ...version, original };
+  return { ...version, original, whitened };
 }
 
 const strip = { width: 640, height: 230 };

@@ -1,5 +1,5 @@
 import { contextOf, type Canvas } from "./image-canvas";
-import { mimeTypes, type ImageType } from "./image-info";
+import { mimeTypes, type ImageInfo, type ImageType } from "./image-info";
 import { maxResultPixels } from "./limits";
 
 // Turning a canvas into a file, for every image tool. Runs in a worker.
@@ -45,6 +45,28 @@ export function hasTransparency(canvas: Canvas): boolean {
     }
   }
   return false;
+}
+
+/**
+ * JPG has no transparency, and without this those parts become black. Every
+ * tool calls it before it saves, and tells the student when it was needed.
+ */
+export function whitenFor(
+  type: ImageType,
+  canvas: Canvas,
+  { mayBeTransparent }: ImageInfo,
+): boolean {
+  if (type !== "jpg" || !mayBeTransparent || !hasTransparency(canvas)) {
+    return false;
+  }
+  const context = contextOf(canvas, { willReadFrequently: true });
+  context.save();
+  context.resetTransform();
+  context.globalCompositeOperation = "destination-over";
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.restore();
+  return true;
 }
 
 /** The type that is closest to the wanted one and that loses nothing. */

@@ -284,10 +284,19 @@ export function firstView(
   stage: Size,
   image: Size,
   ratio: number | null,
+  /** A frame from before, which the view has to show. */
+  known?: Frame | null,
 ): { view: View; frame: Frame } {
   const shortSide = Math.min(image.width, image.height) * fit(stage, image);
   const zoom = clamp(120 / shortSide, 1, mostZoom(stage, image));
   const view = placeView({ zoom, x: margin, y: margin }, stage, image);
+  if (known) {
+    const middle = {
+      x: known.x + known.width / 2,
+      y: known.y + known.height / 2,
+    };
+    return { view: reveal(view, middle, stage, image), frame: known };
+  }
   const frame = largestFrame(image, ratio);
   if (zoom === 1) return { view, frame };
   const scale = scaleOf(view, stage, image);

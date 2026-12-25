@@ -5,6 +5,7 @@ import {
   problemFrom,
   runBatch,
   startAgain,
+  summaryOf,
   withState,
   zipEntries,
   type BatchItem,
@@ -15,35 +16,38 @@ import {
   type Work,
 } from "./batch";
 import type { Chosen, Problem, Version } from "./image-file";
+import { goBack, remember, type Remembered } from "./earlier";
 import { saveFile } from "./save-file";
-import type { createSteps } from "./use-steps";
-import { makeZip } from "./zip";
+import type { createSteps, Step } from "./use-steps";
+import { loadZip, makeZip } from "./zip";
 
 // The steps of a tool that takes several images. A tool can have more steps of
 // its own beside these.
 
-export interface SeveralChosen<Goal, Done extends Finished> {
+export interface SeveralChosen<Goal, Done extends Finished> extends Remembered<
+  SeveralDone<Goal, Done>
+> {
   name: "several-chosen";
   items: BatchItem<Done>[];
-  /** The result for another goal, which is not lost. */
-  previous?: SeveralDone<Goal, Done>;
 }
 
-export interface SeveralWorking<Goal, Done extends Finished> {
+export interface SeveralWorking<Goal, Done extends Finished> extends Remembered<
+  SeveralDone<Goal, Done>
+> {
   name: "several-working";
   items: BatchItem<Done>[];
   goal: Goal;
   progress: BatchProgress;
-  previous?: SeveralDone<Goal, Done>;
 }
 
-export interface SeveralDone<Goal, Done extends Finished> {
+export interface SeveralDone<Goal, Done extends Finished> extends Remembered<
+  SeveralDone<Goal, Done>
+> {
   name: "several-done";
   items: BatchItem<Done>[];
   goal: Goal;
   /** What stopped all the images that are left. */
   stopped: Problem | null;
-  previous?: SeveralDone<Goal, Done>;
 }
 
 export type SeveralState<Goal, Done extends Finished> =
@@ -52,6 +56,9 @@ export type SeveralState<Goal, Done extends Finished> =
   | SeveralDone<Goal, Done>;
 
 type Steps<State> = ReturnType<typeof createSteps<State>>;
+
+/** The student got at least one new file. */
+const hasFile = (items: BatchItem[]) => summaryOf(items).made > 0;
 
 export const saveVersion = (
   { file }: Pick<Chosen, "file">,
@@ -94,40 +101,49 @@ export function severalSteps<
   // passes through unchanged. TypeScript cannot follow that for any State.
   const steps = allSteps as unknown as Steps<Own>;
 
-  function choose(files: File[]) {
-    const items = batchFrom<Done>(files);
-    const step = steps.go({ name: "several-chosen", items });
-    for (const { id, file, check } of items) {
+  /**
+   * What the first bytes say about each image. They can arrive after the next
+   * step began, and every step that shows the images needs them.
+   */
+  function learn(step: Step<Own>, items: BatchItem<Done>[]) {
+    for (const { id, file, check, info: known } of items) {
+      if (known) continue;
       void check.then((result) => {
         const problem = problemFrom(file.size, result);
         const info = result.ok ? result.info : undefined;
         step.update((now) => {
-          if (now.name !== "several-chosen") return now;
-          const known = now.items.map((item) =>
+          const items = now.items.map((item) =>
             item.id === id ? { ...item, info } : item,
           );
-          return {
-            ...now,
-            items: problem ? withState(known, id, problem) : known,
-          };
+          // While the images are worked on, the work finds the problem itself.
+          return problem && now.name === "several-chosen"
+            ? { ...now, items: withState(items, id, problem) }
+            : { ...now, items };
         });
       });
     }
   }
 
+  function choose(files: File[]) {
+    const items = batchFrom<Done>(files);
+    learn(steps.go({ name: "several-chosen", items }), items);
+  }
+
   /** Works on the images that are not ready yet, and keeps the others. */
   async function start(
-    from: Pick<SeveralChosen<Goal, Done>, "items" | "previous">,
+    from: Pick<SeveralChosen<Goal, Done>, "items" | "earlier">,
     goal: Goal,
   ) {
-    const { items, previous } = from;
+    const { items, earlier } = from;
+    if (items.length > 1) loadZip();
     const step = steps.go({
       name: "several-working",
       items,
       goal,
       progress: { share: 0, position: 1, total: items.length },
-      previous,
+      earlier,
     });
+    learn(step, items);
     const update = (
       change: (now: SeveralWorking<Goal, Done>) => SeveralWorking<Goal, Done>,
     ) =>
@@ -145,33 +161,38 @@ export function severalSteps<
     });
     step.update((now) =>
       now.name === "several-working"
-        ? { name: "several-done", items: now.items, goal, stopped, previous }
+        ? { name: "several-done", items: now.items, goal, stopped, earlier }
         : now,
     );
   }
 
   /** Stops at once, and keeps every image that is ready. */
-  function cancel() {
-    steps.go((now) => {
+  function cancel(from: SeveralWorking<Goal, Done>) {
+    const step = steps.go((now) => {
       if (now.name !== "several-working") return now;
-      const { goal, previous } = now;
+      const { goal, earlier } = now;
       const items = afterCancel(now.items);
       return items.some(isReady)
-        ? { name: "several-done", items, goal, stopped: null, previous }
-        : { name: "several-chosen", items, previous };
+        ? { name: "several-done", items, goal, stopped: null, earlier }
+        : { name: "several-chosen", items, earlier };
     });
+    learn(step, from.items);
   }
 
-  /** The same images for another goal. The result stays one button away. */
-  const askAgain = (done: SeveralDone<Goal, Done>) =>
-    void steps.go({
-      name: "several-chosen",
-      items: startAgain(done.items),
-      previous: { ...done, previous: undefined },
-    });
+  /** The same images for another goal. */
+  function askAgain(done: SeveralDone<Goal, Done>) {
+    const items = startAgain(done.items);
+    const earlier = remember(done, hasFile(done.items));
+    learn(steps.go({ name: "several-chosen", items, earlier }), items);
+  }
 
-  const back = (previous?: SeveralDone<Goal, Done>) =>
-    previous && (() => void steps.go(previous));
+  /** Leads to the result before this one. Undefined when there is none. */
+  function back(state: Own) {
+    const from =
+      state.name === "several-done" && hasFile(state.items) ? state : undefined;
+    const earlier = goBack(state.earlier, from);
+    return earlier ? () => void steps.go(earlier) : undefined;
+  }
 
   async function downloadZip(items: BatchItem[]) {
     const { signal } = steps.current();

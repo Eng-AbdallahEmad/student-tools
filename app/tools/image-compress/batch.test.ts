@@ -161,6 +161,19 @@ test("one problem does not stop the others, and can be tried again", async () =>
   expect(second.items[0]).toBe(first.items[0]);
 });
 
+test("a missing HEIC decoder is a problem of that image, not of the batch", async () => {
+  const files = ["a.png", "b.png", "c.png"].map((name) => png(name, 1000));
+  const compress: Compress = (file, ...rest) =>
+    file.name === "a.png"
+      ? Promise.reject(new JobError("decoder"))
+      : compressTo(400)(file, ...rest);
+  const { items, names, stopped } = await run(batchFrom(files), compress);
+  expect(stopped).toBeNull();
+  expect(names).toEqual(["problem", "done", "done"]);
+  // It may arrive the next time.
+  expect(summaryOf(items)).toMatchObject({ rest: 1, refused: 0 });
+});
+
 test.each(["unsupported", "load"] as const)(
   "%s stops the batch at once, because it would stop every image",
   async (code) => {

@@ -239,6 +239,16 @@ describe("the view", () => {
     expect(moved.y + corner.y * scale).toBeCloseTo(348 - margin);
   });
 
+  test("a frame from before is on the stage again", () => {
+    const chat = { width: 300, height: 3000 };
+    const low = { x: 0, y: 2700, width: 300, height: 200 };
+    const { view, frame } = firstView(stage, chat, null, low);
+    expect(frame).toEqual(low);
+    const middle = view.y + 2800 * scaleOf(view, stage, chat);
+    expect(middle).toBeGreaterThanOrEqual(margin);
+    expect(middle).toBeLessThanOrEqual(stage.height - margin);
+  });
+
   test("a long screenshot starts close, with a frame that can be seen", () => {
     const chat = { width: 1080, height: 8000 };
     const { view, frame } = firstView(stage, chat, null);

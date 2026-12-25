@@ -348,6 +348,28 @@ test("a switched ratio works with the keyboard, holds, and is saved", async ({
   expect(w / h).toBeCloseTo(3 / 4, 1);
 });
 
+test("the editor opens again where the frame is", async ({ page }) => {
+  await edit(page, "chat.png", quartersPng(300, 3000));
+  await corner(page, "Frame").focus();
+  for (let step = 0; step < 90; step += 1) {
+    await page.keyboard.press("ArrowDown");
+  }
+  const middle = async () => {
+    const frame = (await corner(page, "Frame").boundingBox())!;
+    return frame.y + frame.height / 2;
+  };
+  const expectFrameInView = async () => {
+    const box = (await stage(page).boundingBox())!;
+    expect(await middle()).toBeGreaterThan(box.y);
+    expect(await middle()).toBeLessThan(box.y + box.height);
+  };
+  await expectFrameInView();
+  await button(page, "Crop image").click();
+  await button(page, "Change the crop").click();
+  await expect(corner(page, "Frame")).toBeVisible();
+  await expectFrameInView();
+});
+
 test("a photo that lies on its side is cropped as people see it", async ({
   page,
 }) => {

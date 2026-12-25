@@ -154,6 +154,7 @@ export function CropEditor({
   onlyFirst,
   onCrop,
   onFiles,
+  onBack,
 }: {
   t: CropText;
   /** A small copy of the image. */
@@ -164,6 +165,8 @@ export function CropEditor({
   onlyFirst: boolean;
   onCrop: (cut: Cut & { frame: Frame }) => void;
   onFiles: (files: File[]) => void;
+  /** Only when there is a result already, which is not lost. */
+  onBack?: () => void;
 }) {
   const [stage, watchStage] = useSize();
   const [state, setState] = useState<Editing | null>(null);
@@ -190,13 +193,13 @@ export function CropEditor({
     if (state) {
       setState({ ...state, view: placeView(state.view, stage, image) });
     } else {
-      const first = firstView(stage, image, ratioOf(cut));
+      const first = firstView(stage, image, ratioOf(cut), cut.frame);
       setState({
         ratio: cut.ratio,
         switched: cut.switched,
         turns,
         view: first.view,
-        frame: cut.frame ?? first.frame,
+        frame: first.frame,
       });
     }
   }
@@ -542,6 +545,11 @@ export function CropEditor({
         <FileButton variant="secondary" accept={accept} onFiles={onFiles}>
           {t.chooseOther}
         </FileButton>
+        {onBack && (
+          <Button variant="secondary" onClick={onBack}>
+            {t.backToEarlier}
+          </Button>
+        )}
       </Actions>
     </NumberedSection>
   );

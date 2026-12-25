@@ -42,6 +42,23 @@ describe("the answer", () => {
     });
   });
 
+  test("the lock never changes the ratio, whatever a phone can save", () => {
+    const huge = type(firstAnswer, "width", "10000");
+    expect(shownFields(huge, photo).height).toBe("7500");
+    const open = turnLock(huge, photo);
+    const goal = goalOf(open)!;
+    expect(goal).toEqual({ by: "pixels", width: 10_000, height: 7500 });
+    const plan = planSize(goal, photo);
+    expect(plan).toMatchObject({ stretched: false, capped: true });
+    expect(plan.width / plan.height).toBeCloseTo(4 / 3, 2);
+
+    // A follower that is more than a field may have.
+    const chat = { width: 1080, height: 8000 };
+    const long = turnLock(type(firstAnswer, "width", "5000"), chat);
+    expect(long).toMatchObject({ width: "1350", height: "10000" });
+    expect(planSize(goalOf(long)!, chat).stretched).toBe(false);
+  });
+
   test.each(["", "0", "12.5", "-5", "10001", "abc"])(
     "%j is no usable size",
     (text) => {
@@ -124,6 +141,21 @@ describe("the new dimensions", () => {
       height: 19_975,
       capped: false,
     });
+  });
+
+  test("a large photo that keeps its dimensions but changes its type is drawn", () => {
+    const large = { width: 5712, height: 4284 };
+    for (const goal of [
+      { by: "percent", percent: 100 },
+      { by: "pixels", width: 5712 },
+    ] as const) {
+      const plan = planSize(goal, large, true);
+      expect(plan.capped).toBe(true);
+      expect(plan.width * plan.height).toBeLessThanOrEqual(maxResultPixels);
+    }
+    expect(planSize({ by: "percent", percent: 100 }, photo, true)).toEqual(
+      planSize({ by: "percent", percent: 100 }, photo),
+    );
   });
 
   test("a large photo that keeps its dimensions is not touched", () => {

@@ -132,7 +132,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
               ? void several.start(from, from.goal)
               : several.choose([item.file])
         : undefined;
-    const back = several.back(from.previous);
+    const back = several.back(from);
     return (
       <ProblemPanel
         t={t}
@@ -182,7 +182,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
             t={t}
             file={item.shown}
             percent={progress.share * 100}
-            onCancel={several.cancel}
+            onCancel={() => several.cancel(state)}
           />
         ) : (
           <SeveralWorkingPanel
@@ -191,7 +191,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
             goal={state.goal}
             describe={describe}
             progress={progress}
-            onCancel={several.cancel}
+            onCancel={() => several.cancel(state)}
             onDownload={save}
           />
         ),
@@ -200,7 +200,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
 
     const problem = single && problemPanel(state);
     if (problem) return { kind: "problem", node: problem };
-    const back = several.back(state.previous);
+    const back = several.back(state);
     const backButton = back && (
       <Button variant="secondary" onClick={back}>
         {t.backToEarlier}
@@ -276,12 +276,14 @@ export function ImageBatchTool<Goal, Done extends Finished>({
                 </Button>
               )}
               {hasFile && again}
+              {hasFile && backButton}
               <Button
                 variant={hasFile ? "secondary" : "primary"}
                 onClick={another}
               >
                 {t.another}
               </Button>
+              {!hasFile && backButton}
               {!hasFile && again}
             </Actions>
             <Caption>{t.unchanged}</Caption>
@@ -305,7 +307,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
           onDownload={save}
           onDownloadAll={() => several.downloadZip(items)}
           onRest={() => void several.start(state, state.goal)}
-          onBack={counts.ready === counts.total ? undefined : back}
+          onBack={back}
           onAnother={another}
         >
           {children}

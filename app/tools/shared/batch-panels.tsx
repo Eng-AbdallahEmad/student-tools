@@ -104,7 +104,7 @@ function Row<Goal, Done extends Finished>({
       : state.name === "waiting"
         ? idle
         : undefined;
-  const { type, dimensions } = version?.changes ?? {};
+  const { type, dimensions, capped, whitened } = version?.changes ?? {};
   return (
     <li className="border-t-[1.5px] border-line py-2.5 first:border-t-0 desk:grid desk:grid-cols-[minmax(0,1fr)_minmax(13rem,auto)_8rem] desk:items-center desk:gap-x-6 desk:py-2">
       <FileName name={shown.name} fit={wholeName ? "whole" : "row"} />
@@ -138,10 +138,13 @@ function Row<Goal, Done extends Finished>({
           </span>
         )}
       </div>
-      {(type || dimensions || fact) && (
+      {(type || dimensions || whitened || fact) && (
         <p className="text-note text-ink-quiet desk:col-span-full">
           {type && t.newType(type.from, type.to)}{" "}
-          {dimensions && t.rowDimensions(dimensions.now)} {fact}
+          {capped
+            ? t.savedAs(capped.now, capped.wanted)
+            : dimensions && t.rowDimensions(dimensions.now)}{" "}
+          {whitened && t.whitened} {fact}
         </p>
       )}
       {note && (

@@ -67,12 +67,16 @@ function Advice({
   items: Item[];
   goal: Goal | null;
 }) {
-  const sizes = items.flatMap(({ info }) => (info ? [shownSize(info)] : []));
-  const plans = goal ? sizes.map((size) => planSize(goal, size)) : [];
+  const known = items.flatMap(({ info }) => (info ? [info] : []));
+  const plans = goal
+    ? known.map((info) =>
+        planSize(goal, shownSize(info), info.heic !== undefined),
+      )
+    : [];
   const single = items.length === 1;
   const larger = plans.filter(({ enlarged }) => enlarged).length;
   const tooLarge = plans.some(({ capped }) => capped);
-  const [size] = sizes;
+  const size = known[0] && shownSize(known[0]);
   const [plan] = plans;
   return (
     <div>
@@ -126,9 +130,10 @@ export function ImageResize({ tool }: { tool: ToolData }) {
       describe={describe[tool.locale]}
       goal={goal}
       onMissing={() => {
-        wantsFocus.current = true;
+        // The field is marked now, or only after the next render.
+        if (asked) field.current?.focus();
+        else wantsFocus.current = true;
         setAsked(true);
-        field.current?.focus();
       }}
       question={(items) => (
         <SizeQuestion
@@ -154,6 +159,7 @@ export function ImageResize({ tool }: { tool: ToolData }) {
           };
         }
         const { version } = state;
+        const { type, whitened } = version.changes;
         const [before, after] = formatSizes([shown.bytes, version.bytes]);
         return {
           tone: version.capped ? "warning" : "success",
@@ -180,7 +186,7 @@ export function ImageResize({ tool }: { tool: ToolData }) {
               <p>
                 {t.fileSize(before, after)} {version.enlarged && t.enlarged}
               </p>
-              <ChangeNotes t={t} changes={{ type: version.changes.type }} />
+              <ChangeNotes t={t} changes={{ type, whitened }} />
             </>
           ),
         };

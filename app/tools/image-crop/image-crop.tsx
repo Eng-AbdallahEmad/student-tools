@@ -10,6 +10,7 @@ import { formatBytes, formatSizes } from "../../site/format-bytes";
 import type { ToolData } from "../load-tool";
 import { problemFrom } from "../shared/batch";
 import { BlobImage } from "../shared/blob-image";
+import { goBack, remember, type Remembered } from "../shared/earlier";
 import { editedName } from "../shared/file-names";
 import {
   chosenFrom,
@@ -51,7 +52,14 @@ interface Opened {
   onlyFirst: boolean;
 }
 
-interface Editing {
+interface Done extends Remembered<Done> {
+  name: "done";
+  opened: Opened;
+  cut: Cut;
+  version: Version;
+}
+
+interface Editing extends Remembered<Done> {
   name: "editing";
   opened: Opened;
   cut: Cut;
@@ -61,8 +69,8 @@ type State =
   | { name: "empty" }
   | { name: "opening"; chosen: Chosen; share: number }
   | Editing
-  | { name: "working"; opened: Opened; cut: Cut; share: number }
-  | { name: "done"; opened: Opened; cut: Cut; version: Version }
+  | { name: "working"; from: Editing; share: number }
+  | Done
   | { name: "too-large"; chosen: Chosen; over: OverLimit }
   | {
       name: "problem";
@@ -126,9 +134,11 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
     }
   }
 
-  async function crop(opened: Opened, cut: Cut & { frame: Frame }) {
+  async function crop(editing: Editing, cut: Cut & { frame: Frame }) {
+    const from = { ...editing, cut };
+    const { opened, earlier } = from;
     const { chosen } = opened;
-    const step = steps.go({ name: "working", opened, cut, share: 0 });
+    const step = steps.go({ name: "working", from, share: 0 });
     try {
       const check = await chosen.check;
       if (!check.ok) throw new JobError("failed");
@@ -136,22 +146,32 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
         { file: chosen.file, info: check.info, cut },
         {
           signal: step.signal,
-          onProgress: (share) =>
-            step.update({ name: "working", opened, cut, share }),
+          onProgress: (share) => step.update({ name: "working", from, share }),
         },
       );
       const version = withChanges(typeName(check.info), image);
-      step.update({ name: "done", opened, cut, version });
+      step.update({ name: "done", opened, cut, version, earlier });
     } catch (error) {
       const problem = problemOf(error);
       step.update({
         name: "problem",
         chosen,
         problem,
-        tryAgain: mayPass(problem) ? () => void crop(opened, cut) : undefined,
-        back: { name: "editing", opened, cut },
+        tryAgain: mayPass(problem) ? () => void crop(from, cut) : undefined,
+        back: from,
       });
     }
+  }
+
+  /** The button that leads to the result before this one. */
+  function backButton(earlier: Done | null) {
+    return (
+      earlier && (
+        <Button variant="secondary" onClick={() => steps.go(earlier)}>
+          {t.backToEarlier}
+        </Button>
+      )
+    );
   }
 
   // The editor needs the whole height of a phone. Everything it has fits there
@@ -202,7 +222,8 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
           </StatusSection>
         );
       }
-      case "editing":
+      case "editing": {
+        const earlier = goBack(state.earlier);
         return (
           <CropEditor
             t={t}
@@ -210,43 +231,50 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
             original={state.opened.original}
             onlyFirst={state.opened.onlyFirst}
             cut={state.cut}
-            onCrop={(cut) => void crop(state.opened, cut)}
+            onCrop={(cut) => void crop(state, cut)}
             onFiles={(files) => void open(files)}
-          />
-        );
-      case "working": {
-        const { opened, cut } = state;
-        return (
-          <WorkingPanel
-            t={t}
-            file={opened.chosen.shown}
-            percent={state.share * 100}
-            onCancel={() => steps.go({ name: "editing", opened, cut })}
+            onBack={earlier ? () => steps.go(earlier) : undefined}
           />
         );
       }
+      case "working":
+        return (
+          <WorkingPanel
+            t={t}
+            file={state.from.opened.chosen.shown}
+            percent={state.share * 100}
+            onCancel={() => steps.go(state.from)}
+          />
+        );
       case "done": {
         const { opened, cut, version } = state;
         const { shown } = opened.chosen;
         const [before, after] = formatSizes([shown.bytes, version.bytes]);
         const { width, height } = version;
-        const { type } = version.changes;
+        const { type, capped, whitened } = version.changes;
+        // The more there is to say, the smaller the picture, so the download
+        // stays on the first screen of a phone.
+        const pictureHeight = capped
+          ? "h-10"
+          : type || whitened
+            ? "h-24"
+            : "h-36";
         return (
-          <StatusSection tone="success" title={t.done}>
+          <StatusSection tone={capped ? "warning" : "success"} title={t.done}>
             <FileName name={shown.name} />
             <BlobImage
               blob={version.blob}
               alt={t.resultAlt}
               width={width}
               height={height}
-              className={`${type ? "h-24" : "h-36"} w-auto max-w-full justify-self-start border-2 border-line object-contain desk:h-60`}
+              className={`${pictureHeight} w-auto max-w-full justify-self-start border-2 border-line object-contain desk:h-60`}
             />
             <BeforeAfter
               t={t}
               original={`${opened.original.width}×${opened.original.height}`}
               result={`${width}×${height}`}
             />
-            <ChangeNotes t={t} changes={{ type }} />
+            <ChangeNotes t={t} changes={{ type, capped, whitened }} />
             <Actions>
               <Button
                 icon="download"
@@ -256,10 +284,18 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => steps.go({ name: "editing", opened, cut })}
+                onClick={() =>
+                  steps.go({
+                    name: "editing",
+                    opened,
+                    cut,
+                    earlier: remember(state, true),
+                  })
+                }
               >
                 {t.again}
               </Button>
+              {backButton(goBack(state.earlier, state))}
               <Button
                 variant="secondary"
                 onClick={() => steps.go({ name: "empty" })}
@@ -299,6 +335,7 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
                 {t.again}
               </Button>
             )}
+            {backButton(goBack(back?.earlier))}
           </ProblemPanel>
         );
       }

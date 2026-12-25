@@ -62,13 +62,25 @@ export function ChangeNotes({
   t: ImageText;
   changes?: Changes;
 }) {
-  if (!changes?.type && !changes?.dimensions) return null;
-  const { type, dimensions } = changes;
+  if (!changes) return null;
+  const { type, dimensions, capped, whitened } = changes;
   return (
-    <p>
-      {type && t.newType(type.from, type.to)}{" "}
-      {dimensions && t.newDimensions(dimensions.now, dimensions.before)}
-    </p>
+    <>
+      {capped && (
+        <p className="font-bold text-warning">
+          {t.savedAs(capped.now, capped.wanted)}
+        </p>
+      )}
+      {(type || (dimensions && !capped) || whitened) && (
+        <p>
+          {type && t.newType(type.from, type.to)}{" "}
+          {dimensions &&
+            !capped &&
+            t.newDimensions(dimensions.now, dimensions.before)}{" "}
+          {whitened && t.whitened}
+        </p>
+      )}
+    </>
   );
 }
 

@@ -91,7 +91,12 @@ function withoutLongSide(size: Size, original: Size): Size {
   };
 }
 
-export function planSize(goal: Goal, original: Size): Plan {
+export function planSize(
+  goal: Goal,
+  original: Size,
+  /** The image is drawn even when its size stays, because its type changes. */
+  redraw = false,
+): Plan {
   const { width: w, height: h } = original;
   const at = (value: number) => Math.max(1, Math.round(value));
   const wanted =
@@ -106,9 +111,10 @@ export function planSize(goal: Goal, original: Size): Plan {
         };
   // Nothing to draw, so there is nothing that a phone could refuse.
   const same = wanted.width === w && wanted.height === h;
-  const fits = same
-    ? wanted
-    : withoutLongSide(drawable(wanted.width, wanted.height), original);
+  const fits =
+    same && !redraw
+      ? wanted
+      : withoutLongSide(drawable(wanted.width, wanted.height), original);
   const bothTyped =
     goal.by === "pixels" &&
     goal.width !== undefined &&
@@ -127,14 +133,19 @@ export function planSize(goal: Goal, original: Size): Plan {
 export function shownFields(answer: Answer, original: Size | null) {
   const { width, height, typed } = answer;
   if (!answer.locked) return { width, height };
-  const goal = goalOf({ ...answer, choice: "pixels" });
+  const value = parseWhole(answer[typed], pixelRange);
+  // Straight from the ratio. A limit on the result must not change the ratio.
   const follower =
-    goal && original ? String(planned(goal, original, other(typed))) : "";
+    value !== null && original
+      ? String(
+          Math.max(
+            1,
+            Math.round((value * original[other(typed)]) / original[typed]),
+          ),
+        )
+      : "";
   return { width, height, [other(typed)]: follower };
 }
-
-const planned = (goal: Goal, original: Size, side: Side) =>
-  planSize(goal, original)[side];
 
 /** Typing in a field. With a locked ratio, the other field follows it. */
 export const type = (answer: Answer, side: Side, text: string): Answer => ({
@@ -143,8 +154,20 @@ export const type = (answer: Answer, side: Side, text: string): Answer => ({
   ...(answer.locked ? { [other(side)]: "", typed: side } : {}),
 });
 
-/** Turning the lock keeps the numbers that are on screen. */
+/**
+ * Turning the lock keeps the numbers that are on screen. When the calculated one
+ * is more than a field may have, both get smaller, so the ratio stays.
+ */
 export function turnLock(answer: Answer, original: Size | null): Answer {
   if (!answer.locked) return { ...answer, locked: true, typed: "width" };
-  return { ...answer, ...shownFields(answer, original), locked: false };
+  const fields = shownFields(answer, original);
+  const follower = Number(fields[other(answer.typed)]);
+  if (follower > pixelRange.max) {
+    const value = parseWhole(answer[answer.typed], pixelRange) ?? 1;
+    fields[answer.typed] = String(
+      Math.max(1, Math.round((value * pixelRange.max) / follower)),
+    );
+    fields[other(answer.typed)] = String(pixelRange.max);
+  }
+  return { ...answer, ...fields, locked: false };
 }

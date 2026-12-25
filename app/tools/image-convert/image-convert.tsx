@@ -34,7 +34,7 @@ const describeIn =
     const note =
       instead && t.instead(nameOfType(instead), nameOfType(version.type));
     return {
-      fact: version.whitened ? t.whitened : renamed ? t.renamed : undefined,
+      fact: renamed ? t.renamed : undefined,
       note: note ? { look: "text-warning", text: note } : undefined,
     };
   };
@@ -79,11 +79,11 @@ export function ImageConvert({ tool }: { tool: ToolData }) {
           };
         }
         const { version, instead, renamed } = state;
-        const { type, dimensions } = version.changes;
+        const { type, ...changes } = version.changes;
         const [before, after] = formatSizes([shown.bytes, version.bytes]);
         const now = nameOfType(version.type);
         return {
-          tone: instead ? "warning" : "success",
+          tone: instead || changes.capped ? "warning" : "success",
           title: t.done,
           children: (
             <>
@@ -106,9 +106,8 @@ export function ImageConvert({ tool }: { tool: ToolData }) {
                   {t.asWanted}
                 </p>
               )}
-              {version.whitened && <p>{t.whitened}</p>}
               <p>{renamed ? t.renamed : t.fileSize(before, after)}</p>
-              <ChangeNotes t={t} changes={{ dimensions }} />
+              <ChangeNotes t={t} changes={changes} />
             </>
           ),
         };

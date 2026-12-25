@@ -84,6 +84,10 @@ function arabic({ verb, noun, onIt, notDone, rowNotDone }: ArabicAction) {
       title: "لم يكتمل تحميل الأداة",
       text: `يحتاج بدء ${noun} إلى اتصال بالإنترنت، لتحميل الأداة فقط. لا تُرفع الصورة.`,
     },
+    decoder: {
+      title: "لم يكتمل تحميل الأداة",
+      text: "يحتاج فتح صور HEIC إلى جزء إضافي من الأداة، ولم يصل هذا الجزء. قد يفيد اتصال أفضل بالإنترنت. لا تُرفع الصورة.",
+    },
     stuck: stopped,
     failed: stopped,
   };
@@ -108,6 +112,9 @@ function arabic({ verb, noun, onIt, notDone, rowNotDone }: ArabicAction) {
     newType: (from: string, to: string) => `تغيّر النوع من ${from} إلى ${to}.`,
     newDimensions: (now: [number, number], before: [number, number]) =>
       `الأبعاد الآن ${dimensionsAr(...now)} بدلًا من ${dimensionsAr(...before)}.`,
+    savedAs: (now: [number, number], wanted: [number, number]) =>
+      `حُفظت بأبعاد ${dimensionsAr(...now)} بدلًا من ${dimensionsAr(...wanted)}. لا يمكن للأداة حفظ بكسلات أكثر.`,
+    whitened: "الخلفية الشفافة أصبحت بيضاء، لأن JPG لا يدعم الشفافية.",
     download: "تنزيل الصورة",
     downloadSize: (size: string) => `تنزيل الصورة، ${ltr(size)}`,
     another: `${verb} صورة أخرى`,
@@ -204,6 +211,10 @@ function english({ verb, ing, noun, done }: EnglishAction): ImageText {
     newType: (from, to) => `The type changed from ${from} to ${to}.`,
     newDimensions: (now, before) =>
       `The dimensions are now ${now.join("×")} instead of ${before.join("×")}.`,
+    savedAs: (now, wanted) =>
+      `It was saved as ${now.join("×")} instead of ${wanted.join("×")}. The tool cannot save more pixels.`,
+    whitened:
+      "The transparent background is now white, because JPG cannot keep it.",
     download: "Download image",
     downloadSize: (size) => `Download image, ${size}`,
     another: `${verb} another image`,
@@ -253,6 +264,10 @@ function english({ verb, ing, noun, done }: EnglishAction): ImageText {
       load: {
         title: "The tool did not finish loading",
         text: "Starting needs an internet connection, only to load the tool. The image is not uploaded.",
+      },
+      decoder: {
+        title: "The tool did not finish loading",
+        text: "HEIC photos need one more part of the tool, and it did not arrive. A better connection may help. The image is not uploaded.",
       },
       stuck: stopped,
       failed: stopped,

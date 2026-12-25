@@ -126,7 +126,7 @@ async function runItem<Goal, Done extends Finished>(
   }
 }
 
-/** These would stop every other image in the same way. */
+/** The worker itself is missing, so no image could work. Nothing else counts. */
 const stopsAll = (problem: Problem) =>
   problem === "unsupported" || problem === "load";
 

@@ -20,6 +20,7 @@ import {
   WorkingPanel,
 } from "../shared/image-panels";
 import { isReady } from "../shared/batch";
+import { goBack, remember, type Remembered } from "../shared/earlier";
 import { readyBytes } from "../shared/batch-panels";
 import { typeName, type ImageInfo } from "../shared/image-info";
 import { JobError } from "../shared/job-error";
@@ -32,7 +33,7 @@ import {
   type SeveralState,
 } from "../shared/several";
 import { useSteps } from "../shared/use-steps";
-import { nameOf, summaryOf, workWith, type CompressDone } from "./batch";
+import { nameOf, workWith, type CompressDone } from "./batch";
 import { firstAnswer, type Goal, type SizeAnswer } from "./goal";
 import { fitsAlready, ignoresQuality, judge } from "./image";
 import {
@@ -62,31 +63,35 @@ interface Outcome {
   smallest?: boolean;
 }
 
-/** The results for one image. No later step loses one of them. */
-type Result =
-  | { name: "done"; chosen: Chosen; goal: Goal; version: Version }
-  | ({
-      name: "kept";
-      goal: Goal;
-      /** The student asked for a quality, but this image has none. */
-      noQuality?: boolean;
-      /** The result for another goal. */
-      previous?: Result;
-    } & Outcome)
-  | ({ name: "missed"; goal: SizeGoal } & Outcome & { version: Version });
+/** The results for one image. See earlier.ts: none of them is ever lost. */
+type Result = Remembered<Result> &
+  (
+    | { name: "done"; chosen: Chosen; goal: Goal; version: Version }
+    | ({
+        name: "kept";
+        goal: Goal;
+        /** The student asked for a quality, but this image has none. */
+        noQuality?: boolean;
+      } & Outcome)
+    | ({ name: "missed"; goal: SizeGoal } & Outcome & { version: Version })
+  );
 
-interface ChosenState {
+interface ChosenState extends Remembered<Result> {
   name: "chosen";
   chosen: Chosen;
   /** A HEIC photo always becomes a JPG. Known after the first bytes. */
   heic?: boolean;
-  previous?: Result;
 }
 
 type State =
   | { name: "empty" }
   | ChosenState
-  | { name: "working"; chosen: Chosen; share: number; back: State }
+  | {
+      name: "working";
+      chosen: Chosen;
+      share: number;
+      back: ChosenState | Result;
+    }
   | Result
   | {
       name: "less-clear";
@@ -95,20 +100,23 @@ type State =
       version: Version;
       strips: [string, string];
       currentBytes: number;
-      back: State;
+      back: Result;
     }
   | { name: "too-large"; chosen: Chosen; over: OverLimit }
-  | {
+  | ({
       name: "problem";
       chosen: Chosen;
       problem: Problem;
-      previous?: Result;
       tryAgain?: () => void;
-    }
+    } & Remembered<Result>)
   | SeveralState<Goal, CompressDone>;
 
+const hasFile = ({ version }: Result) => version !== null;
 const bytesOf = ({ version, chosen }: Result) =>
   version ? version.bytes : chosen.shown.bytes;
+
+const earlierBytes = ({ earlier: [latest] = [] }: Remembered<Result>) =>
+  latest && bytesOf(latest);
 
 const compressItem = workWith(async (file, info, goal, options) => {
   const { version } = await runCompress({ file, info, goal }, options);
@@ -161,16 +169,30 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
     else several.choose(files);
   }
 
-  async function chooseOne(file: File) {
-    const chosen = chosenFrom(file);
-    // A file from a cloud app can take a while to read, so show it at once.
-    const step = steps.go({ name: "chosen", chosen });
+  const chooseOne = (file: File) =>
+    ask({ name: "chosen", chosen: chosenFrom(file) });
+
+  /**
+   * Shows an image with the question, at once. A file from a cloud app can take
+   * a while to read, and then what its first bytes say comes later.
+   */
+  async function ask(state: ChosenState) {
+    const { chosen } = state;
+    const step = steps.go(state);
     const problem = await findProblem(chosen);
     const check = await chosen.check;
     if (problem) step.update(problem);
-    else if (check.ok && check.info.heic) {
-      step.update({ name: "chosen", chosen, heic: true });
-    }
+    else if (check.ok && check.info.heic) step.update({ ...state, heic: true });
+  }
+
+  /** Leads to the result before this one. */
+  function back(from: State & Remembered<Result>) {
+    const current = "version" in from && hasFile(from as Result);
+    const earlier = goBack(
+      from.earlier,
+      current ? (from as Result) : undefined,
+    );
+    if (earlier) steps.go(earlier);
   }
 
   /** The question about the size, already open at the typed size. */
@@ -236,7 +258,8 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
         name: "problem",
         chosen,
         problem: code,
-        previous: back.name === "chosen" ? back.previous : back,
+        earlier:
+          back.name === "chosen" ? back.earlier : remember(back, hasFile(back)),
         tryAgain: mayPass(code)
           ? () => void work(chosen, goal, options)
           : undefined,
@@ -246,7 +269,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
 
   /** Nothing to do, but only when the file really is an image. */
   async function keep(from: ChosenState, goal: Goal) {
-    const { chosen, previous } = from;
+    const { chosen, earlier } = from;
     const step = steps.go(from);
     // The check is nearly always done by now. A slow file shows that it waits.
     const slow = setTimeout(
@@ -262,7 +285,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
       return;
     }
     step.update(
-      problem ?? { name: "kept", chosen, goal, version: null, previous },
+      problem ?? { name: "kept", chosen, goal, version: null, earlier },
     );
   }
 
@@ -272,7 +295,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
   }
 
   function compress(from: ChosenState, goal: Goal) {
-    const { chosen, previous } = from;
+    const { chosen, earlier } = from;
     void work(chosen, goal, {
       back: from,
       finish: (version, _, info) => {
@@ -285,23 +308,23 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
             goal,
             version: null,
             noQuality,
-            previous,
+            earlier,
           };
         }
         return verdict === "missed" && goal.by === "size"
-          ? { name: "missed", chosen, goal, version }
-          : { name: "done", chosen, goal, version };
+          ? { name: "missed", chosen, goal, version, earlier }
+          : { name: "done", chosen, goal, version, earlier };
       },
     });
   }
 
-  /** The same image for another goal. The result stays one button away. */
+  /** The same image for another goal. */
   const askAgain = (result: Result) =>
-    steps.go({
+    void ask({
       name: "chosen",
       chosen: result.chosen,
       heic: result.version?.changes.type?.from === "HEIC",
-      previous: result,
+      earlier: remember(result, hasFile(result)),
     });
 
   function goSmaller(
@@ -355,8 +378,8 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
             onAnswer={setAnswer}
             onStart={(goal) => start(state, goal)}
             onFiles={choose}
-            earlierBytes={state.previous && bytesOf(state.previous)}
-            onBack={() => state.previous && steps.go(state.previous)}
+            earlierBytes={earlierBytes(state)}
+            onBack={() => back(state)}
           />
         );
       case "working":
@@ -365,7 +388,11 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
             t={t}
             file={state.chosen.shown}
             percent={state.share * 100}
-            onCancel={() => steps.go(state.back)}
+            onCancel={() =>
+              state.back.name === "chosen"
+                ? void ask(state.back)
+                : steps.go(state.back)
+            }
           />
         );
       case "done":
@@ -382,6 +409,8 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
               askForSize();
               askAgain(state);
             }}
+            earlierBytes={earlierBytes(state)}
+            onBack={() => back(state)}
             onAnother={another}
           />
         );
@@ -394,13 +423,13 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
             goal={goal}
             smallest={state.smallest}
             noQuality={state.noQuality}
-            earlierBytes={state.previous && bytesOf(state.previous)}
+            earlierBytes={earlierBytes(state)}
             onGoSmaller={() => goal.by === "size" && goSmaller(goal, state)}
             onSetSize={() => {
               askForSize();
               askAgain(state);
             }}
-            onBack={() => state.previous && steps.go(state.previous)}
+            onBack={() => back(state)}
             onAnother={another}
           />
         );
@@ -417,6 +446,8 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
             onDownload={() => download(state.chosen, state.version)}
             onGoSmaller={() => goSmaller(state.goal, state)}
             onChangeTarget={() => askAgain(state)}
+            earlierBytes={earlierBytes(state)}
+            onBack={() => back(state)}
             onAnother={another}
           />
         );
@@ -441,7 +472,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
           />
         );
       case "problem": {
-        const { previous } = state;
+        const [previous] = state.earlier ?? [];
         return (
           <ProblemPanel
             t={t}
@@ -453,7 +484,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
                 canDownload: previous.version !== null,
               }
             }
-            onBack={() => previous && steps.go(previous)}
+            onBack={() => back(state)}
             onDownload={() =>
               previous?.version && download(state.chosen, previous.version)
             }
@@ -471,7 +502,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
             onAnswer={setAnswer}
             onStart={(goal) => void several.start(state, goal)}
             onFiles={choose}
-            onBack={several.back(state.previous)}
+            onBack={several.back(state)}
           />
         );
       case "several-working":
@@ -481,13 +512,11 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
             items={state.items}
             goal={state.goal}
             progress={state.progress}
-            onCancel={several.cancel}
+            onCancel={() => several.cancel(state)}
             onDownload={downloadItem}
           />
         );
-      case "several-done": {
-        const { ready, total, compressed } = summaryOf(state.items);
-        const complete = ready === total && compressed > 0;
+      case "several-done":
         return (
           <SeveralDonePanel
             locale={locale}
@@ -501,11 +530,10 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
               askForSize();
               several.askAgain(state);
             }}
-            onBack={complete ? undefined : several.back(state.previous)}
+            onBack={several.back(state)}
             onAnother={another}
           />
         );
-      }
     }
   }
 

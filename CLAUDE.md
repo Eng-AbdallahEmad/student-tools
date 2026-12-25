@@ -1,0 +1,79 @@
+# Student Tools
+
+Free Arabic/English web tools for university students, funded by Google AdSense. React only: no backend, no accounts, no database. Work through `PLAN.md` one batch at a time.
+
+## Commands
+
+- Dev: `npm run dev`
+- Full check: `npm run check` (types, ESLint, Vitest, build, Playwright). A batch is done only when this passes. Show the output.
+
+## Architecture decisions
+
+- React Router framework mode with `ssr: false`. Every public page is listed in `prerender`, so search engines and AdSense get full HTML. Output is static files in `build/client`.
+- Locales are URL prefixes: `/ar` (default, RTL) and `/en`.
+- Links between pages use `<Link reloadDocument>`: each page is a real page load, which keeps ads and analytics correct.
+- **The user's file never leaves the browser.** No upload, and no file name or size in analytics or error reports. This is our main promise.
+- Tool logic lives in plain TypeScript in `app/tools/<slug>/`, separate from React, so Vitest can test it. Heavy work runs in a Web Worker.
+- Load heavy libraries (WASM, PDF.js, Mediabunny) with dynamic import, only after the user picks a file. Never touch `window` during prerender.
+- Never add COOP/COEP headers: they can stop AdSense from loading.
+- Articles and tool text are files in the repo, not a CMS.
+
+## Design
+
+`DESIGN.md` is the source of truth for color, type, spacing and motion. `PRODUCT.md` holds product facts. Until batch 02 creates `DESIGN.md`, do not style anything.
+
+Which skill does what:
+
+- `impeccable` leads all design work: new screens, critique, audit, polish.
+- `frontend-design` is a second opinion on direction. It never overrides `DESIGN.md`.
+- `emil-design-eng` for press states, transitions and small interactions.
+- `break-ui` to test finished screens with hard content.
+- `web-design-guidelines` for the accessibility and UX review.
+- If they disagree: my words, then `DESIGN.md`, then `impeccable`.
+
+Do not produce the usual AI look. Unless `DESIGN.md` chose it on purpose, avoid:
+
+- Purple or blue gradients, gradient text, glass effects, glowing shadows.
+- Cream background with a serif headline and terracotta accent, or near-black with one neon accent.
+- A centered hero with a badge above it and two buttons below it.
+- Grids of identical rounded cards, each with an icon in a tinted square.
+- Small labels above every heading, pill badges everywhere, emoji as icons, fade-up on scroll.
+- Inter, Poppins, Cairo or Tajawal picked by habit.
+
+Arabic is designed first, not mirrored from English:
+
+- Never use letter-spacing, fake bold or fake italic on Arabic. Give it more line height than Latin.
+- Logical CSS only: `ms-`, `me-`, `ps-`, `pe-`, `text-start`. Never `ml-`, `mr-`, `left-`, `right-`.
+- Wrap file names, sizes and numbers with units in `<bdi>`.
+- Judge every font on real Arabic interface text at small sizes, on a phone.
+
+## UI rules
+
+- Mobile first. The tool must be usable without scrolling on a 360 px wide phone.
+- Colors and sizes come from theme tokens in `app/app.css`. No hex values in components.
+- No hardcoded text in components. Use translation keys, in `ar` and `en` together.
+- Visible keyboard focus, touch targets of at least 44 px, reduced motion respected, WCAG AA contrast.
+- Never promise "same quality" or "lossless" for video. Say "no noticeable difference in most videos".
+
+## Ads
+
+- Ads render only through `<AdSlot>`, which is off unless `VITE_ADS_ENABLED=true` and always reserves its height.
+- Never place a slot inside or next to the tool area, or on waiting, error, legal or empty pages. Maximum two per page.
+
+## Git
+
+- One branch per batch, small commits. Stage files by path. Never `git add .` or `git add -A`.
+- Never commit `.env`. Do not push or deploy unless asked.
+
+## Working rules
+
+- Stay inside the current batch. Put other ideas under `Later` in `PLAN.md`.
+- Ask before adding a package that the batch does not name. State its license.
+- Read the installed version's docs or types before using a library. Do not guess an API.
+- Never weaken or delete a test to make it pass.
+- Look at a screenshot of every UI change, at 360 px and 1280 px, in both languages, before calling it done.
+- When a batch is finished, tick it in `PLAN.md` and add any surprise worth remembering below.
+
+## Gotchas
+
+(Add here only what the code does not show.)

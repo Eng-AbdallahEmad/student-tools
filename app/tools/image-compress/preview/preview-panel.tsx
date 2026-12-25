@@ -18,6 +18,7 @@ import {
   SeveralWorkingPanel,
 } from "../several-panels";
 import type { BatchItem, ItemState } from "../batch";
+import type { ImageType } from "../../shared/image-info";
 import type { Changes } from "../image";
 import { maxInputBytes, maxPixels } from "../limits";
 import type { ImageFile } from "../parts";
@@ -69,12 +70,13 @@ const ready = (
   {
     missed = false,
     changes = {},
-  }: { missed?: boolean; changes?: Changes } = {},
+    type = "jpg",
+  }: { missed?: boolean; changes?: Changes; type?: ImageType } = {},
 ): ItemState => ({
   name: missed ? "missed" : "done",
   version: {
     bytes,
-    type: "jpg",
+    type,
     width: 2268,
     height: 3024,
     original: { width: 3024, height: 4032 },
@@ -175,6 +177,14 @@ const several = {
     [pages[3], ready(466 * KB, { changes: smaller })],
     [chat, ready(388 * KB, { changes: { type: { from: "PNG", to: "JPG" } } })],
   ),
+  noQuality: batch(
+    [pages[0], ready(463 * KB)],
+    [plan, ready(5.4 * MB, { type: "png" })],
+    [
+      { name: "شعار_الكلية.png", bytes: 212 * KB },
+      { name: "kept", under: false, noQuality: true },
+    ],
+  ),
   cancelled: batch(
     [pages[0], ready(463 * KB, { changes: smaller })],
     [pages[1], ready(471 * KB, { changes: smaller })],
@@ -264,6 +274,8 @@ export function PreviewPanel({
           targetBytes={200 * KB}
           changes={{ type: { from: "PNG", to: "JPG" } }}
           onGoSmaller={go("lower-clarity")}
+          onChangeTarget={go("other-size")}
+          onAnother={restart}
         />
       );
     case "lower-clarity":
@@ -335,6 +347,39 @@ export function PreviewPanel({
           problem="stuck"
           onTryAgain={go("working")}
           onFiles={go("chosen")}
+        />
+      );
+    case "smaller-failed":
+      return (
+        <ProblemPanel
+          locale={locale}
+          file={plan}
+          problem="stuck"
+          current={{ bytes: 312 * KB, canDownload: true }}
+          onBack={go("target-missed")}
+          onTryAgain={go("working")}
+        />
+      );
+    case "no-quality":
+      return (
+        <DonePanel
+          locale={locale}
+          file={plan}
+          resultBytes={5.4 * MB}
+          goal={{ by: "quality", percent: 30 }}
+          noQuality
+          onSetSize={go("other-size")}
+          onAnother={restart}
+        />
+      );
+    case "several-no-quality":
+      return (
+        <SeveralDonePanel
+          locale={locale}
+          items={several.noQuality}
+          goal={{ by: "quality", percent: 30 }}
+          onSetSize={go("several-chosen")}
+          onAnother={restart}
         />
       );
     case "several-chosen":

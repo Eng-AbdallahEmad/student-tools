@@ -21,6 +21,7 @@ import {
   type BatchSummary,
 } from "./batch";
 import { targetSizes, type Goal } from "./goal";
+import { ignoresQuality } from "./image";
 import { accept, BeforeAfter, Caption, megapixels, Size } from "./parts";
 import { resultBubbles } from "./quantity";
 import { SizeQuestion, useStart, type AnswerProps } from "./size-question";
@@ -37,9 +38,13 @@ function noteOf(t: CompressText, { shown, state }: BatchItem) {
     case "missed":
       return { look: "text-warning", text: t.rowOver };
     case "kept":
-      return state.under
-        ? { look: "text-ink-quiet", text: t.rowUnder }
-        : { look: "text-warning", text: t.rowNotSmaller };
+      if (state.under) return { look: "text-ink-quiet", text: t.rowUnder };
+      return {
+        look: "text-warning",
+        text: state.noQuality
+          ? `${t.rowNotSmaller} ${t.noQuality}`
+          : t.rowNotSmaller,
+      };
     case "problem":
       return { look: "", ...t.problems[state.problem] };
     case "too-large": {
@@ -65,10 +70,18 @@ function noteOf(t: CompressText, { shown, state }: BatchItem) {
   }
 }
 
+/** The goal was a quality, and this image has none. */
+const hasNoQuality = ({ state }: BatchItem, goal?: Goal): boolean =>
+  goal !== undefined &&
+  ("version" in state
+    ? ignoresQuality(goal, state.version)
+    : state.name === "kept" && state.noQuality === true);
+
 const ImageRow = memo(function ImageRow({
   t,
   item,
   targetBytes,
+  noQuality,
   idle,
   wholeName,
   onDownload,
@@ -76,6 +89,7 @@ const ImageRow = memo(function ImageRow({
   t: CompressText;
   item: BatchItem;
   targetBytes?: number;
+  noQuality: boolean;
   /** What a waiting image is called in this step. */
   idle?: string;
   wholeName: boolean;
@@ -130,10 +144,11 @@ const ImageRow = memo(function ImageRow({
           </span>
         )}
       </div>
-      {(type || dimensions) && (
+      {(type || dimensions || (version && noQuality)) && (
         <p className="text-note text-ink-quiet desk:col-span-full">
           {type && t.newType(type.from, type.to)}{" "}
-          {dimensions && t.rowDimensions(dimensions.now)}
+          {dimensions && t.rowDimensions(dimensions.now)}{" "}
+          {version && noQuality && t.noQuality}
         </p>
       )}
       {note && (
@@ -180,6 +195,7 @@ function ImageRows({
           t={t}
           item={item}
           targetBytes={goal?.by === "size" ? goal.bytes : undefined}
+          noQuality={hasNoQuality(item, goal)}
           idle={idle}
           wholeName={(names.get(phoneStem(item.shown.name))?.size ?? 0) > 1}
           onDownload={onDownload}
@@ -196,11 +212,14 @@ export function SeveralChosenPanel({
   onAnswer,
   onStart,
   onFiles,
+  onBack,
 }: {
   locale: Locale;
   items: BatchItem[];
   onStart?: (goal: Goal) => void;
   onFiles?: (files: File[]) => void;
+  /** Only when there is a result for another goal, which is not lost. */
+  onBack?: () => void;
 } & AnswerProps) {
   const t = compressText[locale];
   const { goal, start, numberMissing, numberRef } = useStart(answer, onStart);
@@ -241,6 +260,11 @@ export function SeveralChosenPanel({
           >
             {usable > 0 ? t.changeSeveral : t.otherImages}
           </FileButton>
+          {onBack && (
+            <Button variant="secondary" onClick={onBack}>
+              {t.backToEarlier}
+            </Button>
+          )}
         </Actions>
         <ImageRows t={t} items={items} />
       </NumberedSection>
@@ -376,6 +400,8 @@ export function SeveralDonePanel({
   onDownload,
   onDownloadAll,
   onRest,
+  onSetSize,
+  onBack,
   onAnother,
 }: {
   locale: Locale;
@@ -387,6 +413,10 @@ export function SeveralDonePanel({
   /** Rejects when the ZIP could not be made. */
   onDownloadAll?: () => Promise<void>;
   onRest?: () => void;
+  /** The same images again, with a target size. */
+  onSetSize?: () => void;
+  /** Only when there is a result for another goal, which is not lost. */
+  onBack?: () => void;
   onAnother?: () => void;
 }) {
   const t = compressText[locale];
@@ -404,6 +434,7 @@ export function SeveralDonePanel({
     result: summary.after,
     target: Infinity,
   });
+  const noQuality = items.some((item) => hasNoQuality(item, goal));
   const zip = compressed > 0 && ready > 1;
   const onlyOne = compressed === 1 && ready === 1 ? items.find(isReady) : null;
   const canDownload = zip || Boolean(onlyOne);
@@ -420,16 +451,24 @@ export function SeveralDonePanel({
               {t.someOver(over, target)}
             </p>
           ) : (
-            <p className="flex items-center gap-2 font-bold text-success desk:text-lead">
-              <span className="-ms-1">
-                <Icon name="check" />
-              </span>
-              {bySize ? t.eachMet(target) : t.atQuality(goal.percent)}
-            </p>
+            // It would be true for some of the images only.
+            !noQuality && (
+              <p className="flex items-center gap-2 font-bold text-success desk:text-lead">
+                <span className="-ms-1">
+                  <Icon name="check" />
+                </span>
+                {bySize ? t.eachMet(target) : t.atQuality(goal.percent)}
+              </p>
+            )
           )}
           <QuantityGrid filled={share.left} erasing />
           <Caption>{t.leftSeveral(share)}</Caption>
         </>
+      )}
+      {noQuality && (
+        <p>
+          <strong>{t.noQuality}</strong> {t.sizeInstead}
+        </p>
       )}
       {refused > 0 && (
         <p className="font-bold text-danger">{t.refused(refused)}</p>
@@ -448,6 +487,16 @@ export function SeveralDonePanel({
             onClick={onRest}
           >
             {t.compressRest(rest)}
+          </Button>
+        )}
+        {noQuality && (
+          <Button variant="secondary" onClick={onSetSize}>
+            {t.useSize}
+          </Button>
+        )}
+        {onBack && (
+          <Button variant="secondary" onClick={onBack}>
+            {t.backToEarlier}
           </Button>
         )}
         <Button

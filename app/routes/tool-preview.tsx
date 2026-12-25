@@ -43,6 +43,7 @@ export default function ToolPreview() {
             "too-many-pixels",
             "damaged",
             "stopped",
+            "smaller-failed",
             "several-working",
             "several-mixed",
             "several-refused",

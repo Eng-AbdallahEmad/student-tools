@@ -63,6 +63,13 @@ export function judge(
   return goal.by === "size" && newBytes >= goal.bytes ? "missed" : "done";
 }
 
+/**
+ * A transparent image stays a PNG, and PNG has no quality. The page must not
+ * say that it used the quality that the student asked for.
+ */
+export const ignoresQuality = (goal: Goal, { type }: { type: ImageType }) =>
+  goal.by === "quality" && type === "png";
+
 /** The reasons for which the same file may work the next time. */
 export const mayPass = (problem: Problem) =>
   ["load", "stuck", "failed", "unreadable"].includes(problem);

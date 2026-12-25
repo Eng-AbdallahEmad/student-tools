@@ -68,11 +68,16 @@ export function ChosenPanel({
   onAnswer,
   onStart,
   onFiles,
+  earlierBytes,
+  onBack,
 }: {
   locale: Locale;
   file: ImageFile;
   onStart?: (goal: Goal) => void;
   onFiles?: FilesHandler;
+  /** Size of the result for another goal, which is not lost. */
+  earlierBytes?: number;
+  onBack?: () => void;
 } & AnswerProps) {
   const t = compressText[locale];
   const [fileSize, ...sizeTexts] = formatSizes([file.bytes, ...targetSizes]);
@@ -107,6 +112,7 @@ export function ChosenPanel({
           >
             {t.change}
           </FileButton>
+          <BackButton t={t} bytes={earlierBytes} onBack={onBack} />
         </Actions>
       </NumberedSection>
     </>
@@ -152,6 +158,26 @@ export function WorkingPanel({
   );
 }
 
+/** The way back to a version that is already finished. */
+function BackButton({
+  t,
+  bytes,
+  onBack,
+}: {
+  t: CompressText;
+  /** Undefined when there is no such version. */
+  bytes?: number;
+  onBack?: () => void;
+}) {
+  return (
+    bytes !== undefined && (
+      <Button variant="secondary" onClick={onBack}>
+        {t.back(formatBytes(bytes))}
+      </Button>
+    )
+  );
+}
+
 interface ResultProps {
   locale: Locale;
   file: ImageFile;
@@ -166,9 +192,18 @@ export function DonePanel({
   resultBytes,
   goal,
   changes,
+  noQuality,
   onDownload,
+  onSetSize,
   onAnother,
-}: ResultProps & { goal: Goal; onAnother?: () => void }) {
+}: ResultProps & {
+  goal: Goal;
+  /** The student asked for a quality, but this image has none. */
+  noQuality?: boolean;
+  /** The same image again, with a target size. */
+  onSetSize?: () => void;
+  onAnother?: () => void;
+}) {
   const t = compressText[locale];
   const targetBytes = goal.by === "size" ? goal.bytes : null;
   const [original, result, target] = formatSizes([
@@ -185,12 +220,18 @@ export function DonePanel({
     <StatusSection tone="success" title={t.done}>
       <FileName name={file.name} />
       <BeforeAfter t={t} original={original} result={result} />
-      <p className="flex items-center gap-2 font-bold text-success desk:text-lead">
-        <span className="-ms-1">
-          <Icon name="check" />
-        </span>
-        {goal.by === "size" ? t.met(target) : t.atQuality(goal.percent)}
-      </p>
+      {noQuality ? (
+        <p>
+          <strong>{t.noQuality}</strong> {t.sizeInstead}
+        </p>
+      ) : (
+        <p className="flex items-center gap-2 font-bold text-success desk:text-lead">
+          <span className="-ms-1">
+            <Icon name="check" />
+          </span>
+          {goal.by === "size" ? t.met(target) : t.atQuality(goal.percent)}
+        </p>
+      )}
       <QuantityGrid filled={share.left} erasing />
       <Caption>{t.left(share)}</Caption>
       <ChangeNotes t={t} changes={changes} />
@@ -198,6 +239,11 @@ export function DonePanel({
         <Button icon="download" onClick={onDownload}>
           {t.download}
         </Button>
+        {noQuality && (
+          <Button variant="secondary" onClick={onSetSize}>
+            {t.useSize}
+          </Button>
+        )}
         <Button variant="secondary" onClick={onAnother}>
           {t.another}
         </Button>
@@ -215,10 +261,15 @@ export function TargetMissedPanel({
   changes,
   onDownload,
   onGoSmaller,
+  onChangeTarget,
+  onAnother,
   smallest,
 }: ResultProps & {
   targetBytes: number;
   onGoSmaller?: () => void;
+  /** The same image again, with another target. */
+  onChangeTarget?: () => void;
+  onAnother?: () => void;
   /** Less clarity was tried too, and it did not help. */
   smallest?: boolean;
 }) {
@@ -255,6 +306,12 @@ export function TargetMissedPanel({
             {t.goSmaller}
           </Button>
         )}
+        <Button variant="secondary" onClick={onChangeTarget}>
+          {t.changeTarget}
+        </Button>
+        <Button variant="secondary" onClick={onAnother}>
+          {t.another}
+        </Button>
       </Actions>
       <ChangeNotes t={t} changes={changes} />
     </StatusSection>
@@ -267,14 +324,24 @@ export function KeptPanel({
   file,
   goal,
   smallest,
+  noQuality,
+  earlierBytes,
   onGoSmaller,
+  onSetSize,
+  onBack,
   onAnother,
 }: {
   locale: Locale;
   file: ImageFile;
   goal: Goal;
   smallest?: boolean;
+  /** The student asked for a quality, but this image has none. */
+  noQuality?: boolean;
+  /** Size of the result for another goal, which is not lost. */
+  earlierBytes?: number;
   onGoSmaller?: () => void;
+  onSetSize?: () => void;
+  onBack?: () => void;
   onAnother?: () => void;
 }) {
   const t = compressText[locale];
@@ -299,11 +366,18 @@ export function KeptPanel({
       )}
       <p>
         {under ? t.keptUnderWhy : t.keptLargerWhy}{" "}
-        {targetBytes === null && t.keptTrySize}
+        {targetBytes === null &&
+          (noQuality ? `${t.noQuality} ${t.sizeInstead}` : t.keptTrySize)}
         {smallest && t.smallest}
       </p>
       <Actions>
         <Button onClick={onAnother}>{t.another}</Button>
+        {noQuality && (
+          <Button variant="secondary" onClick={onSetSize}>
+            {t.useSize}
+          </Button>
+        )}
+        <BackButton t={t} bytes={earlierBytes} onBack={onBack} />
         {!under && !smallest && targetBytes !== null && (
           <Button variant="caution" onClick={onGoSmaller}>
             {t.goSmaller}
@@ -468,12 +542,23 @@ export function ProblemPanel({
   locale,
   file,
   problem,
+  current,
+  onBack,
+  onDownload,
   onTryAgain,
   onFiles,
 }: {
   locale: Locale;
   file: ImageFile;
   problem: Problem;
+  /** The result that was there before this work. It is never lost. */
+  current?: {
+    bytes: number;
+    /** False when the original was the best version. */
+    canDownload: boolean;
+  };
+  onBack?: () => void;
+  onDownload?: () => void;
   /** Only when the same file may work the next time. */
   onTryAgain?: () => void;
   onFiles?: FilesHandler;
@@ -485,18 +570,33 @@ export function ProblemPanel({
       <FileLine name={file.name} size={formatBytes(file.bytes)} />
       <p>{text}</p>
       <Actions>
-        {onTryAgain && <Button onClick={onTryAgain}>{t.tryAgain}</Button>}
-        <FileButton
-          variant={onTryAgain ? "secondary" : "primary"}
-          icon="image"
-          accept={accept}
-          multiple
-          onFiles={onFiles}
-        >
-          {t.chooseOther}
-        </FileButton>
+        {current?.canDownload && (
+          <Button icon="download" onClick={onDownload}>
+            {t.downloadSize(formatBytes(current.bytes))}
+          </Button>
+        )}
+        <BackButton t={t} bytes={current?.bytes} onBack={onBack} />
+        {onTryAgain && (
+          <Button
+            variant={current ? "secondary" : "primary"}
+            onClick={onTryAgain}
+          >
+            {t.tryAgain}
+          </Button>
+        )}
+        {!current && (
+          <FileButton
+            variant={onTryAgain ? "secondary" : "primary"}
+            icon="image"
+            accept={accept}
+            multiple
+            onFiles={onFiles}
+          >
+            {t.chooseOther}
+          </FileButton>
+        )}
       </Actions>
-      <Caption>{t.notCompressed}</Caption>
+      <Caption>{current ? t.currentKept : t.notCompressed}</Caption>
     </StatusSection>
   );
 }

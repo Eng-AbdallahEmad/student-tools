@@ -154,6 +154,10 @@ const ar = {
   chooseOther: "اختيار صورة أخرى",
   notCompressed: "لم تُضغط الصورة، والملف الأصلي لم يتغيّر.",
   tryAgain: "المحاولة من جديد",
+  currentKept: "النسخة الحالية محفوظة كما هي.",
+  changeTarget: "تغيير الحجم المطلوب",
+  noQuality: "الجودة لا تنطبق على الصور الشفافة.",
+  sizeInstead: "لتصغيرها أكثر، يمكن تحديد حجم مطلوب.",
   problems: problemsAr,
 
   // Several images.
@@ -200,6 +204,7 @@ const ar = {
   compressRest: (count: number) =>
     count === 1 ? "ضغط الصورة الباقية" : `ضغط الصور الباقية (${count})`,
   anotherSeveral: "ضغط صور أخرى",
+  backToEarlier: "العودة إلى النتيجة السابقة",
   unchangedSeveral: "الملفات الأصلية لم تتغيّر.",
   rowWaiting: "في الانتظار",
   rowWorking: "جارٍ الضغط",
@@ -350,6 +355,10 @@ const en: CompressText = {
   notCompressed:
     "The image was not compressed, and the original has not changed.",
   tryAgain: "Try again",
+  currentKept: "The current version is still here.",
+  changeTarget: "Change the target size",
+  noQuality: "Quality does not apply to transparent images.",
+  sizeInstead: "To make them smaller, set a target size.",
   problems: problemsEn,
 
   compressSeveral: (count) => `Compress ${imagesEn(count)}`,
@@ -386,6 +395,7 @@ const en: CompressText = {
   compressRest: (count) =>
     count === 1 ? "Compress the remaining image" : `Compress the remaining ${count}`,
   anotherSeveral: "Compress other images",
+  backToEarlier: "Back to the earlier result",
   unchangedSeveral: "The original files have not changed.",
   rowWaiting: "Waiting",
   rowWorking: "Compressing",

@@ -10,6 +10,7 @@ import type { Goal } from "./goal";
 import {
   chosenFrom,
   fitsAlready,
+  ignoresQuality,
   judge,
   mayPass,
   type Chosen,
@@ -25,8 +26,11 @@ export type ItemState =
   | { name: "waiting" }
   | { name: "working" }
   | { name: "done" | "missed"; version: Version }
-  /** under: it was already under the target, so nothing was tried. */
-  | { name: "kept"; under: boolean }
+  /**
+   * under: it was already under the target, so nothing was tried.
+   * noQuality: the student asked for a quality, but this image has none.
+   */
+  | { name: "kept"; under: boolean; noQuality?: boolean }
   | { name: "too-large"; over: OverLimit }
   | { name: "problem"; problem: Problem };
 
@@ -74,6 +78,14 @@ export const afterCancel = (items: BatchItem[]): BatchItem[] =>
       : item,
   );
 
+/** The same images for another goal. Refused images stay refused. */
+export const startAgain = (items: BatchItem[]): BatchItem[] =>
+  items.map((item) =>
+    isReady(item) || canRun(item)
+      ? { ...item, state: { name: "waiting" } }
+      : item,
+  );
+
 export interface BatchProgress {
   /** From 0 to 1, over all images. */
   share: number;
@@ -108,7 +120,11 @@ async function runItem(
     const version = await compress(file, check.info, goal, options);
     const verdict = judge(version.bytes, file.size, goal);
     return verdict === "kept"
-      ? { name: "kept", under: false }
+      ? {
+          name: "kept",
+          under: false,
+          noQuality: ignoresQuality(goal, version),
+        }
       : { name: verdict, version };
   } catch (error) {
     const code = error instanceof JobError ? error.code : "failed";

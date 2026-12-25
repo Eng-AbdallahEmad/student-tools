@@ -64,59 +64,55 @@ function OtherSize({
       {bySize ? t.useQuality : t.useSize}
     </button>
   );
-  const row =
-    "flex flex-wrap items-center justify-between gap-x-3 desk:justify-start desk:gap-x-8";
-
-  if (!bySize) {
-    return (
-      <div className={`${row} px-3.5 pb-2.5 desk:px-7 desk:pb-4`}>
-        <label
-          htmlFor={id}
-          className="flex min-h-11 items-center gap-1.5 font-bold"
-        >
-          {t.quality} <bdi dir="ltr">{answer.percent}%</bdi>
-        </label>
-        <input
-          id={id}
-          type="range"
-          {...percentRange}
-          value={answer.percent}
-          onChange={(event) =>
-            onAnswer?.({ ...answer, percent: Number(event.target.value) })
-          }
-          aria-valuetext={`${answer.percent}%`}
-          className="h-11 min-w-28 flex-1 cursor-pointer accent-line desk:max-w-80"
-        />
-        {change}
-      </div>
-    );
-  }
+  // One tree for both, so the button stays the same one and keeps the focus.
   return (
     <div className="px-3.5 pb-2.5 desk:px-7 desk:pb-4">
-      <div className={row}>
-        <div className="flex flex-wrap items-center gap-x-2.5 font-bold">
-          <label htmlFor={id} className="flex min-h-11 items-center">
-            {t.under}
-          </label>
-          <span dir="ltr" className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 desk:justify-start desk:gap-x-8">
+        {bySize ? (
+          <div className="flex flex-wrap items-center gap-x-2.5 font-bold">
+            <label htmlFor={id} className="flex min-h-11 items-center">
+              {t.under}
+            </label>
+            <span dir="ltr" className="flex items-center gap-2">
+              <input
+                ref={numberRef}
+                id={id}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={9}
+                value={answer.kilobytes}
+                onChange={(event) =>
+                  onAnswer?.({ ...answer, kilobytes: event.target.value })
+                }
+                aria-invalid={numberMissing || undefined}
+                aria-describedby={numberMissing ? `${id}-note` : undefined}
+                className={`h-11 w-24 rounded-full border-2 bg-ground px-3 text-center text-lead ${numberMissing ? "border-danger" : "border-line"}`}
+              />
+              KB
+            </span>
+          </div>
+        ) : (
+          <>
+            <label
+              htmlFor={id}
+              className="flex min-h-11 items-center gap-1.5 font-bold"
+            >
+              {t.quality} <bdi dir="ltr">{answer.percent}%</bdi>
+            </label>
             <input
-              ref={numberRef}
               id={id}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={9}
-              value={answer.kilobytes}
+              type="range"
+              {...percentRange}
+              value={answer.percent}
               onChange={(event) =>
-                onAnswer?.({ ...answer, kilobytes: event.target.value })
+                onAnswer?.({ ...answer, percent: Number(event.target.value) })
               }
-              aria-invalid={numberMissing || undefined}
-              aria-describedby={numberMissing ? `${id}-note` : undefined}
-              className={`h-11 w-24 rounded-full border-2 bg-ground px-3 text-center text-lead ${numberMissing ? "border-danger" : "border-line"}`}
+              aria-valuetext={`${answer.percent}%`}
+              className="h-11 min-w-28 flex-1 cursor-pointer accent-line desk:max-w-80"
             />
-            KB
-          </span>
-        </div>
+          </>
+        )}
         {change}
       </div>
       {numberMissing && (

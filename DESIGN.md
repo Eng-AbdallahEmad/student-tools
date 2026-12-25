@@ -278,7 +278,7 @@ The same circle does different jobs, so its size, its content and its fill alway
 - **Grade bubbles** are also radio buttons, but the grade is inside the circle, as on a real sheet, so the circle itself is the 46px touch target. A finished course closes to one row with its filled 38px bubble. Tapping the row opens the choices. Removing a course needs an undo.
 - **Quantity bubbles** are never touched. They are hidden from screen readers, and the same fact stands in text.
 
-Never put two kinds side by side. An empty quantity grid beside choice bubbles looks like a hundred more choices.
+Never put two kinds side by side inside one control or section. An empty quantity grid beside choice bubbles looks like a hundred more choices. Different sections of the same page may use different kinds.
 
 ### Quantity grid (signature)
 
@@ -294,7 +294,7 @@ One hundred bubbles, one percent each: 20 in a row on phones, 25 on wide screens
 
 **Do not use it** when nothing is measured yet, for a score, a count of pages or files, a step in a process, a loading state without a real percent, or decoration. PDF merge and the GPA calculator have no grid for this reason.
 
-Round to whole percents, but never show a file as nothing: one bubble always stays. Round the wanted size down, never in our favor.
+Round to whole percents, but never show a file as nothing: one bubble always stays. When that bubble stands for less than 1%, the caption says the true value, such as "أقل من 1%". Round the wanted size down, never in our favor.
 
 When a result appears, the erased bubbles rub out once, in order, in under a second. With reduced motion they are simply erased.
 

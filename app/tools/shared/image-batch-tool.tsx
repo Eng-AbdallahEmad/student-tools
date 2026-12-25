@@ -87,6 +87,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
   advice,
   one,
   several: summary,
+  credits,
 }: {
   tool: ToolData;
   t: BatchToolText;
@@ -95,10 +96,10 @@ export function ImageBatchTool<Goal, Done extends Finished>({
   /** Null while the answer is not complete. */
   goal: Goal | null;
   /** The student wants to start without a complete answer. */
-  onMissing: () => void;
+  onMissing?: () => void;
   question: (items: BatchItem<Done>[]) => ReactNode;
   /** What the student should know before the work starts. */
-  advice: (items: BatchItem<Done>[]) => ReactNode;
+  advice?: (items: BatchItem<Done>[]) => ReactNode;
   /** The result for one image. */
   one: (state: Done, item: BatchItem<Done>, goal: Goal) => Look;
   /** The result for several images, above the buttons. */
@@ -106,6 +107,8 @@ export function ImageBatchTool<Goal, Done extends Finished>({
     items: BatchItem<Done>[],
     goal: Goal,
   ) => { warning?: boolean; children: ReactNode };
+  /** Whose work the tool uses, at the end of the page. */
+  credits?: ReactNode;
 }) {
   const { locale, text } = tool;
   const { accept = usualTypes, save } = spec;
@@ -213,7 +216,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
 
     if (state.name === "several-chosen") {
       const start = () =>
-        goal === null ? onMissing() : void several.start(state, goal);
+        goal === null ? onMissing?.() : void several.start(state, goal);
       const totalSize = formatBytes(totalBytes(items));
       return {
         kind: "chosen",
@@ -223,7 +226,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
             {single ? (
               <NumberedSection number={2} title={t.image}>
                 <FileLine name={item.shown.name} size={totalSize} oneLine />
-                {advice(items)}
+                {advice?.(items)}
                 <Actions>
                   <Button onClick={start}>{t.run}</Button>
                   <FileButton
@@ -248,7 +251,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
                 onFiles={several.choose}
                 onBack={back}
               >
-                {advice(items)}
+                {advice?.(items)}
               </ChosenImages>
             )}
           </>
@@ -280,13 +283,14 @@ export function ImageBatchTool<Goal, Done extends Finished>({
                   {t.download}
                 </Button>
               )}
-              {again}
+              {hasFile && again}
               <Button
                 variant={hasFile ? "secondary" : "primary"}
                 onClick={another}
               >
                 {t.another}
               </Button>
+              {!hasFile && again}
             </Actions>
             <Caption>{t.unchanged}</Caption>
           </StatusSection>
@@ -333,7 +337,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
   const ads =
     state.name === "empty" || (kind !== "working" && !showsProblem(state));
   return (
-    <ToolPage tool={tool} ads={ads}>
+    <ToolPage tool={tool} ads={ads} credits={credits}>
       <ToolStage state={kind} announcement={announcement()}>
         {node}
       </ToolStage>

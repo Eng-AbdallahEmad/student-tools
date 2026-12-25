@@ -1,14 +1,15 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "vitest";
 
-import { checkImage, shownSize } from "./image-info";
+import { checkImage, checkPhoto, shownSize } from "./image-info";
 
 const text = (value: string) =>
   [...value].map((letter) => letter.charCodeAt(0));
 const be = (value: number, length: number) =>
   Array.from({ length }, (_, i) => (value >>> (8 * (length - 1 - i))) & 0xff);
 const le = (value: number, length: number) => be(value, length).reverse();
-const fill = (length: number, value = 0) =>
-  Array.from({ length }, () => value);
+const fill = (length: number, value = 0) => Array.from({ length }, () => value);
 const file = (...bytes: number[]) => new Blob([new Uint8Array(bytes)]);
 
 const segment = (marker: number, body: number[]) => [
@@ -56,6 +57,91 @@ const ok = (
   mayBeTransparent: boolean,
 ) => ({ ok: true, info: { type, width, height, mayBeTransparent } });
 const refused = (problem: string) => ({ ok: false, problem });
+
+describe("HEIC", () => {
+  const box = (name: string, body: number[]) => [
+    ...be(body.length + 8, 4),
+    ...text(name),
+    ...body,
+  ];
+  const size = (width: number, height: number) =>
+    box("ispe", [...be(0, 4), ...be(width, 4), ...be(height, 4)]);
+  const heic = (brands: string, ...properties: number[][]) =>
+    file(
+      ...box("ftyp", [
+        ...text(brands.slice(0, 4)),
+        ...be(0, 4),
+        ...text(brands),
+      ]),
+      ...box("meta", [
+        ...be(0, 4),
+        ...box("hdlr", fill(20)),
+        ...box("iprp", box("ipco", properties.flat())),
+      ]),
+      ...box("mdat", fill(50)),
+    );
+  const colors = (name: string) =>
+    box("colr", [
+      ...text("prof"),
+      ...fill(40),
+      ...text(name).flatMap((c) => [0, c]),
+    ]);
+
+  test("the photo is found among its tiles and its preview", async () => {
+    const photo = heic(
+      "mif1heic",
+      size(512, 512),
+      size(4032, 3024),
+      size(320, 240),
+      colors("Display P3"),
+      box("irot", [3]),
+    );
+    const check = await checkPhoto(photo);
+    if (!check.ok) throw new Error(check.problem);
+    expect(shownSize(check.info)).toEqual({ width: 3024, height: 4032 });
+    expect(check.info).toMatchObject({
+      type: "jpg",
+      heic: { wideColor: true },
+    });
+    // Only for the tools that ask for it.
+    expect(await checkImage(photo)).toEqual(refused("wrong-type"));
+  });
+
+  test("normal colors, and no turn", async () => {
+    const check = await checkPhoto(
+      heic("heic", size(640, 480), colors("sRGB")),
+    );
+    expect(check).toEqual({
+      ok: true,
+      info: {
+        type: "jpg",
+        width: 640,
+        height: 480,
+        mayBeTransparent: false,
+        heic: { wideColor: false },
+      },
+    });
+  });
+
+  test("a real iPhone photo", async () => {
+    const real = new Blob([readFileSync("e2e/fixtures/iphone.heic")]);
+    expect(await checkPhoto(real)).toMatchObject({
+      ok: true,
+      info: { width: 1512, height: 850, heic: { wideColor: true } },
+    });
+  });
+
+  test("AVIF, a video and a cut file are refused", async () => {
+    expect(await checkPhoto(heic("avifmif1", size(9, 9)))).toEqual(
+      refused("wrong-type"),
+    );
+    expect(await checkPhoto(heic("isommp42", size(9, 9)))).toEqual(
+      refused("wrong-type"),
+    );
+    const real = new Blob([readFileSync("e2e/fixtures/iphone.heic")]);
+    expect(await checkPhoto(real.slice(0, 900))).toEqual(refused("damaged"));
+  });
+});
 
 describe("a JPG that EXIF turns", () => {
   const exif = (orientation: number, number: typeof be, order: string) =>

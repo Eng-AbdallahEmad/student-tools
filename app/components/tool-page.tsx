@@ -13,11 +13,14 @@ import { useDropGuard } from "./use-drop-guard";
 export function ToolPage({
   tool,
   ads = true,
+  credits,
   children,
 }: {
   tool: ToolData;
   /** False while a tool works and after an error. */
   ads?: boolean;
+  /** Whose work the tool uses, at the end of the page. */
+  credits?: ReactNode;
   children: ReactNode;
 }) {
   const { locale, text, related } = tool;
@@ -97,6 +100,11 @@ export function ToolPage({
           <div className="desk:col-span-full empty:hidden">
             <AdSlot size="banner" label={t.ad} />
           </div>
+        )}
+        {credits && (
+          <p className="text-note text-ink-quiet desk:col-span-full">
+            {credits}
+          </p>
         )}
       </div>
     </>

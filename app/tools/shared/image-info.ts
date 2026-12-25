@@ -8,6 +8,7 @@ export const mimeTypes: Record<ImageType, string> = {
 };
 
 export interface ImageInfo {
+  /** What is in the file, or the closest type for a photo that is HEIC. */
   type: ImageType;
   /** As stored in the file, before EXIF rotation. */
   width: number;
@@ -16,6 +17,11 @@ export interface ImageInfo {
   mayBeTransparent: boolean;
   /** True when EXIF turns the image on its side. */
   turned?: true;
+  /** Only for HEIC photos, which only some tools open. */
+  heic?: {
+    /** The colors are Display P3, as in most iPhone photos. */
+    wideColor: boolean;
+  };
 }
 
 /** The dimensions as people see them. */
@@ -187,6 +193,94 @@ async function readWebp(reader: Reader): Promise<FileCheck> {
   }
 }
 
+/** The boxes of a HEIC file, one after another, without going into them. */
+function* boxesIn(view: DataView, start: number, end: number) {
+  let offset = start;
+  while (offset + 8 <= end) {
+    const size = view.getUint32(offset) || end - offset;
+    if (size < 8 || offset + size > end) return;
+    yield {
+      name: ascii(view, offset + 4, 4),
+      start: offset + 8,
+      end: offset + size,
+    };
+    offset += size;
+  }
+}
+
+/**
+ * A HEIC file lists the properties of all its images together: the photo, its
+ * tiles and a small preview. The photo has the largest dimensions.
+ */
+async function readHeic(reader: Reader): Promise<FileCheck> {
+  let offset = 0;
+  for (let count = 0; count < 20; count += 1) {
+    const head = await reader.read(offset, 8);
+    if (!head) return refuse("damaged");
+    const size = head.getUint32(0);
+    if (ascii(head, 4, 4) !== "meta") {
+      if (size < 8) return refuse("damaged");
+      offset += size;
+      continue;
+    }
+    // Real files need a few kilobytes here.
+    const meta = size <= 4_000_000 ? await reader.read(offset, size) : null;
+    if (!meta) return refuse("damaged");
+
+    const inside = (name: string, start: number, end: number) =>
+      [...boxesIn(meta, start, end)].filter((box) => box.name === name);
+    const properties = inside("iprp", 12, size)
+      .flatMap(({ start, end }) => inside("ipco", start, end))
+      .flatMap(({ start, end }) => [...boxesIn(meta, start, end)]);
+
+    let photo = { width: 0, height: 0 };
+    let turned = false;
+    let wideColor = false;
+    for (const { name, start, end } of properties) {
+      if (name === "ispe" && end - start >= 12) {
+        const width = meta.getUint32(start + 4);
+        const height = meta.getUint32(start + 8);
+        if (width * height > photo.width * photo.height) {
+          photo = { width, height };
+        }
+      } else if (name === "irot" && end > start) {
+        turned = meta.getUint8(start) % 2 === 1;
+      } else if (name === "colr" && end - start >= 6) {
+        const profile = ascii(meta, start, Math.min(end - start, 4096));
+        wideColor ||= profile.startsWith("nclx")
+          ? meta.getUint16(start + 4) === 12
+          : profile.replaceAll("\0", "").includes("Display P3");
+      }
+    }
+    const check = found("jpg", photo.width, photo.height, false);
+    return check.ok
+      ? {
+          ok: true,
+          info: {
+            ...check.info,
+            ...(turned ? { turned } : {}),
+            heic: { wideColor },
+          },
+        }
+      : check;
+  }
+  return refuse("damaged");
+}
+
+/** The names that phones and programs give to HEIC photos. */
+const heicBrands = ["heic", "heix", "heim", "heis"];
+
+async function isHeic(reader: Reader, start: DataView): Promise<boolean> {
+  if (ascii(start, 4, 4) !== "ftyp") return false;
+  const size = Math.min(start.getUint32(0), 256);
+  const box = await reader.read(0, size);
+  if (!box) return false;
+  for (let offset = 8; offset + 4 <= size; offset += 4) {
+    if (heicBrands.includes(ascii(box, offset, 4))) return true;
+  }
+  return false;
+}
+
 function found(
   type: ImageType,
   width: number,
@@ -202,7 +296,13 @@ function found(
  * type that the phone reports can both be wrong, and a dropped file can be
  * anything. The image itself is not opened, so this is safe for any size.
  */
-export async function checkImage(file: Blob): Promise<FileCheck> {
+export const checkImage = (file: Blob): Promise<FileCheck> =>
+  check(file, false);
+
+/** The same, for tools that also open HEIC photos. */
+export const checkPhoto = (file: Blob): Promise<FileCheck> => check(file, true);
+
+async function check(file: Blob, heic: boolean): Promise<FileCheck> {
   if (file.size === 0) return refuse("empty");
   try {
     const reader = new Reader(file);
@@ -214,6 +314,7 @@ export async function checkImage(file: Blob): Promise<FileCheck> {
     if (ascii(start, 0, 4) === "RIFF" && ascii(start, 8, 4) === "WEBP") {
       return await readWebp(reader);
     }
+    if (heic && (await isHeic(reader, start))) return await readHeic(reader);
     return refuse("wrong-type");
   } catch {
     // The file was moved, deleted or changed after it was chosen.

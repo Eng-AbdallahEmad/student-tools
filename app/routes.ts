@@ -9,6 +9,7 @@ const built = [
   "image-convert",
   "image-crop",
   "pdf-merge-split",
+  "images-to-pdf",
 ];
 
 export default [

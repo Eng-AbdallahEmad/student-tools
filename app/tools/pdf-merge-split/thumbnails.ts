@@ -4,6 +4,8 @@ import type { PDFDocumentLoadingTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import rendererUrl from "pdfjs-dist/legacy/build/pdf.renderer.mjs?worker&url";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.mjs?worker&url";
 
+import { createQueue } from "../shared/queue";
+
 // Small pictures of pages, only to recognise them. The new file never uses
 // them. PDF.js reads in one worker and draws in another, so the page stays
 // alive. It loads here for the first time, when a picture is needed.
@@ -37,23 +39,12 @@ async function loadLibrary() {
   return library;
 }
 
-interface Wanted {
-  file: File;
-  page: number;
-  /** The longer side, in pixels of the screen. */
-  size: number;
-  signal: AbortSignal;
-  resolve: (canvas: HTMLCanvasElement) => void;
-  reject: (error: unknown) => void;
-}
-
 export type Thumbnails = ReturnType<typeof createThumbnails>;
 
 export function createThumbnails() {
   let library: ReturnType<typeof loadLibrary> | undefined;
   const open = new Map<File, PDFDocumentLoadingTask>();
-  let waiting: Wanted[] = [];
-  let working = false;
+  const queue = createQueue();
   let ended = false;
 
   async function documentOf(file: File) {
@@ -82,7 +73,7 @@ export function createThumbnails() {
     return task.promise;
   }
 
-  async function draw({ file, page: index, size }: Wanted) {
+  async function draw(file: File, index: number, size: number) {
     const page = await (await documentOf(file)).getPage(index + 1);
     const plain = page.getViewport({ scale: 1 });
     const scale = size / Math.max(plain.width, plain.height);
@@ -95,31 +86,13 @@ export function createThumbnails() {
     return canvas;
   }
 
-  /** One picture at a time. Those that scrolled away are left out. */
-  async function work() {
-    if (working) return;
-    working = true;
-    for (let next = waiting.shift(); next; next = waiting.shift()) {
-      if (next.signal.aborted) continue;
-      try {
-        next.resolve(await draw(next));
-      } catch (error) {
-        next.reject(error);
-      }
-    }
-    working = false;
-  }
-
   return {
+    /** The size is that of the longer side, in pixels of the screen. */
     draw: (file: File, page: number, size: number, signal: AbortSignal) =>
-      new Promise<HTMLCanvasElement>((resolve, reject) => {
-        waiting.push({ file, page, size, signal, resolve, reject });
-        void work();
-      }),
+      queue(signal, () => draw(file, page, size)),
     /** Gives all memory back. Another picture opens the file again. */
     end() {
       ended = true;
-      waiting = [];
       for (const task of open.values()) void task.destroy();
       open.clear();
     },

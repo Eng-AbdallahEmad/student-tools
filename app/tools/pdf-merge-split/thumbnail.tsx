@@ -1,10 +1,9 @@
 import { memo, useEffect, useRef, useState } from "react";
 
 import { Icon } from "../../components/icon";
+import { useNearScreen } from "../shared/near-screen";
+import { pictureBox, PictureBox } from "../shared/picture-box";
 import type { Thumbnails } from "./thumbnails";
-
-/** Both sides of the square around every page, so turning moves nothing else. */
-const box = 88;
 
 /**
  * One page, drawn when it comes near the screen. Far away it is taken out again,
@@ -25,62 +24,36 @@ export const Thumbnail = memo(function Thumbnail({
   height: number;
   turns: number;
 }) {
+  const [box, near] = useNearScreen<HTMLSpanElement>();
   const place = useRef<HTMLSpanElement>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const element = place.current;
-    if (!element) return;
-    let drawing: AbortController | null = null;
-    const observer = new IntersectionObserver(
-      ([{ isIntersecting }]) => {
-        drawing?.abort();
-        if (!isIntersecting) {
-          element.replaceChildren();
-          return;
-        }
-        const { signal } = (drawing = new AbortController());
-        const size = box * Math.min(3, window.devicePixelRatio);
-        thumbnails.draw(file, page, size, signal).then(
-          (canvas) => {
-            if (signal.aborted) return;
-            canvas.className = "size-full";
-            element.replaceChildren(canvas);
-          },
-          () => {
-            if (!signal.aborted) setFailed(true);
-          },
-        );
+    if (!near || !element) return;
+    const drawing = new AbortController();
+    const { signal } = drawing;
+    const size = pictureBox * Math.min(3, window.devicePixelRatio);
+    thumbnails.draw(file, page, size, signal).then(
+      (canvas) => {
+        if (signal.aborted) return;
+        canvas.className = "size-full";
+        element.replaceChildren(canvas);
       },
-      { rootMargin: "50% 0px" },
+      () => {
+        if (!signal.aborted) setFailed(true);
+      },
     );
-    observer.observe(element);
     return () => {
-      drawing?.abort();
-      observer.disconnect();
+      drawing.abort();
       element.replaceChildren();
     };
-  }, [thumbnails, file, page]);
+  }, [near, thumbnails, file, page]);
 
-  const scale = box / Math.max(width, height);
   return (
-    <span
-      aria-hidden="true"
-      data-thumbnail
-      className="grid place-items-center text-line"
-      style={{ width: box, height: box }}
-    >
-      <span
-        className="relative grid place-items-center border-[1.5px] border-line bg-ground transition-transform"
-        style={{
-          width: width * scale,
-          height: height * scale,
-          transform: `rotate(${turns * 90}deg)`,
-        }}
-      >
-        <span ref={place} className="absolute inset-0" />
-        {failed && <Icon name="file" />}
-      </span>
-    </span>
+    <PictureBox boxRef={box} width={width} height={height} turns={turns}>
+      <span ref={place} className="absolute inset-0" />
+      {failed && <Icon name="file" />}
+    </PictureBox>
   );
 });

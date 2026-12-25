@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { Actions, Button } from "../../components/button";
 import { NumberedSection, StatusSection } from "../../components/sheet-section";
@@ -14,18 +14,21 @@ import { JobError } from "../shared/job-error";
 import { keep, moveTo, remove } from "../shared/order";
 import { saveFile } from "../shared/save-file";
 import { sortableText } from "../shared/sortable-list";
-import { useSteps, type Step } from "../shared/use-steps";
 import {
-  addFiles,
-  contentsOf,
+  addItems,
   dropRefused,
-  fileFrom,
+  emptyList,
   learn,
+  undoItem,
+} from "../shared/usable-list";
+import { useSteps, type Step } from "../shared/use-steps";
+import { createQueue } from "../shared/queue";
+import {
+  contentsOf,
+  fileFrom,
   lossesIn,
   mayPass,
   newName,
-  noFiles,
-  undoFile,
   wholeFiles,
   type FileList,
   type PdfFile,
@@ -91,7 +94,7 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
   const [state, steps] = useSteps<State>({ name: "empty" });
   const nextId = useRef(1);
   /** Files are opened one after another, so only one is in memory at a time. */
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  const [queue] = useState(createQueue);
 
   /** Changes the files while they are on the page. */
   const change = (
@@ -119,16 +122,12 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
   function check(step: Step<State>, files: PdfFile[]) {
     for (const { id, file, problem } of files) {
       if (problem) continue;
-      queue.current = queue.current.then(async () => {
-        if (step.signal.aborted) return;
-        let found: Pick<PdfFile, "info" | "problem">;
-        try {
-          found = await runInspect(file, step.signal);
-        } catch (error) {
-          found = { problem: problemOf(error) };
-        }
-        change((now) => learn(now, id, found), step);
-      });
+      const { signal } = step;
+      queue(signal, () => runInspect(file, signal)).then(
+        (found) => change((now) => learn(now, id, found), step),
+        (error) =>
+          change((now) => learn(now, id, { problem: problemOf(error) }), step),
+      );
     }
   }
 
@@ -140,11 +139,14 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
     if (state.name === "files") {
       const none = state.files.list.items.length === 0;
       // After "none of the files can be merged", the student starts again.
-      change((now) => addFiles(none ? { ...now, refused: [] } : now, files));
+      change((now) => addItems(none ? { ...now, refused: [] } : now, files));
       check(steps.current(), files);
       return;
     }
-    const step = steps.go({ name: "files", files: addFiles(noFiles, files) });
+    const step = steps.go({
+      name: "files",
+      files: addItems(emptyList<PdfFile>(), files),
+    });
     check(step, files);
   }
 
@@ -232,7 +234,7 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
                 list: remove(now.list, (_, at) => at === index),
               }))
             }
-            onUndo={() => change(undoFile)}
+            onUndo={() => change(undoItem)}
             onDropRefused={(id) => change((now) => dropRefused(now, id))}
             onTryAgain={(id) =>
               tryAgain(

@@ -41,12 +41,15 @@ export async function compressImage({
   info,
   goal,
   clarity,
+  as,
   onProgress,
 }: {
   file: Blob;
   info: ImageInfo;
   goal: Goal;
   clarity: Clarity;
+  /** The type of the result. Usually the one that loses nothing. */
+  as?: ImageType;
   /** From 0 to 1. It counts the steps that are finished, never a guess. */
   onProgress?: (share: number) => void;
 }): Promise<SavedImage> {
@@ -63,7 +66,7 @@ export async function compressImage({
   const { width, height } = drawable(original.width, original.height);
   const full = drawn(photo, width, height);
   closePhoto(photo);
-  const type = await resultType(info.type, () => full, info);
+  const type = as ?? (await resultType(info.type, () => full, info));
   const whitened = whitenFor(type, full, info);
   advance(2);
 

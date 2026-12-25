@@ -53,7 +53,10 @@ interface Parts<Item> {
   children: (item: Item) => ReactNode;
   /** A small picture of 88 px, between the bubble and the rest. */
   picture?: (item: Item) => ReactNode;
-  /** A short fact below the row's content, beside the buttons. */
+  /**
+   * A short fact below the row's content, beside the buttons. With a picture, a
+   * phone has no room for it.
+   */
   meta?: (item: Item) => ReactNode;
   /** More buttons of 44 px, before the arrows. */
   tools?: (item: Item, name: string) => ReactNode;
@@ -141,7 +144,9 @@ function PlainRow<Item>({
       )}
       <div className="flex min-w-0 flex-wrap items-center justify-between desk:order-2 desk:gap-x-6">
         {meta && (
-          <div className="min-w-0 text-note text-ink-quiet desk:text-small">
+          <div
+            className={`min-w-0 text-note text-ink-quiet desk:text-small ${picture ? "hidden desk:block" : ""}`}
+          >
             {meta(item)}
           </div>
         )}

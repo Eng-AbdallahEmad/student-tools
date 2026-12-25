@@ -1,4 +1,4 @@
-import type { ImageInfo } from "../shared/image-info";
+import type { ImageInfo, ImageType } from "../shared/image-info";
 import { serveImageJob } from "../shared/serve-image-job";
 import type { SavedImage } from "../shared/image-file";
 import { compressImage, sameStrips } from "./engine";
@@ -9,6 +9,8 @@ export interface CompressRequest {
   file: Blob;
   info: ImageInfo;
   goal: Goal;
+  /** The type of the result, when only one will do. */
+  as?: ImageType;
   /**
    * The version that the student has now. When it is there, the job makes a
    * smaller one with less clarity, and a strip of both to compare.

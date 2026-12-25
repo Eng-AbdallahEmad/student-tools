@@ -8,6 +8,8 @@ import { ltr } from "../../i18n/bidi";
 import { formatBytes, formatSizes } from "../../site/format-bytes";
 import { Caption } from "../shared/image-parts";
 import { lookAlikes } from "../shared/look-alikes";
+import { pdfLimits } from "../shared/pdf-limits";
+import { RefusedList } from "../shared/refused-list";
 import {
   SortableList,
   UndoNote,
@@ -24,7 +26,6 @@ import {
   type LossPlaces,
   type PdfFile,
 } from "./files";
-import { pdfLimits } from "./limits";
 import { writeRanges } from "./ranges";
 import type { MergeText } from "./text";
 
@@ -66,75 +67,15 @@ export function LossNotes({
   );
 }
 
-/** Files that cannot be used, each with its reason and what helps. */
-function RefusedFiles({
-  t,
-  files,
-  alone,
-  onDrop,
-  onTryAgain,
-}: {
-  t: MergeText;
-  files: PdfFile[];
-  /** These files are all there is, so the title above is about them. */
-  alone?: boolean;
-  onDrop?: (id: number) => void;
-  onTryAgain: (id: number) => void;
-}) {
-  return (
-    <ul
-      role="list"
-      aria-label={t.refused}
-      className="border-y-[1.5px] border-line"
-    >
-      {files.map(({ id, shown, problem }) => {
-        if (!problem) return null;
-        const { title, text } = t.problems[problem];
-        const [size, limit] = formatSizes([shown.bytes, pdfLimits.bytes]);
-        return (
-          <li
-            key={id}
-            className="border-t-[1.5px] border-line py-2.5 first:border-t-0"
-          >
-            <div className="flex justify-between gap-3">
-              <FileName name={shown.name} fit="row" />
-              <bdi dir="ltr" className="shrink-0 text-small desk:text-body">
-                {size}
-              </bdi>
-            </div>
-            <p className="text-note desk:text-small">
-              {!(alone && files.length === 1) && (
-                <strong className="text-danger">{title}. </strong>
-              )}
-              {problem === "too-large" && t.limitIs(limit)} {text}
-            </p>
-            {(mayPass(problem) || onDrop) && (
-              <div className="-ms-3 flex flex-wrap">
-                {mayPass(problem) && (
-                  <Button
-                    variant="row"
-                    aria-label={t.tryAgainName(shown.name)}
-                    onClick={() => onTryAgain(id)}
-                  >
-                    {t.tryAgain}
-                  </Button>
-                )}
-                {onDrop && (
-                  <Button
-                    variant="row"
-                    aria-label={t.dropRefusedName(shown.name)}
-                    onClick={() => onDrop(id)}
-                  >
-                    {t.dropRefused}
-                  </Button>
-                )}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
+const canTryAgain = ({ problem }: PdfFile) =>
+  problem !== undefined && mayPass(problem);
+
+/** Why a file cannot be used. */
+function messageOf(t: MergeText, { shown, problem }: PdfFile) {
+  const { title, text } = t.problems[problem ?? "failed"];
+  if (problem !== "too-large") return { title, text };
+  const [, limit] = formatSizes([shown.bytes, pdfLimits.bytes]);
+  return { title, text: `${t.limitIs(limit)} ${text}` };
 }
 
 export function FilesPanel({
@@ -184,7 +125,14 @@ export function FilesPanel({
         : t.noneUsable;
     return (
       <StatusSection tone="danger" title={title}>
-        <RefusedFiles t={t} files={refused} alone onTryAgain={onTryAgain} />
+        <RefusedList
+          t={t}
+          items={refused}
+          messageOf={(file) => messageOf(t, file)}
+          canTryAgain={canTryAgain}
+          alone={refused.length === 1}
+          onTryAgain={onTryAgain}
+        />
         <Actions>
           <FileButton icon="file" accept={accept} multiple onFiles={onFiles}>
             {t.chooseOther}
@@ -267,11 +215,13 @@ export function FilesPanel({
         {refused.length > 0 && (
           <div className="pt-3">
             <p role="status" className="font-bold text-danger">
-              {t.refused}
+              {t.refusedTitle}
             </p>
-            <RefusedFiles
+            <RefusedList
               t={t}
-              files={refused}
+              items={refused}
+              messageOf={(file) => messageOf(t, file)}
+              canTryAgain={canTryAgain}
               onDrop={onDropRefused}
               onTryAgain={onTryAgain}
             />

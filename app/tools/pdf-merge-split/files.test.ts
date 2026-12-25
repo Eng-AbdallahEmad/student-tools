@@ -2,24 +2,26 @@ import { describe, expect, test } from "vitest";
 
 import type { PdfInfo } from "./document";
 import {
-  addFiles,
   bytesIn,
   contentsOf,
-  dropRefused,
   fileFrom,
   isChecking,
-  learn,
   lossesIn,
   newName,
-  noFiles,
   overLimit,
-  undoFile,
   wholeFiles,
   type FileList,
   type PdfFile,
 } from "./files";
-import { pdfLimits } from "./limits";
 import { remove } from "../shared/order";
+import { pdfLimits } from "../shared/pdf-limits";
+import {
+  addItems,
+  dropRefused,
+  emptyList,
+  learn,
+  undoItem,
+} from "../shared/usable-list";
 
 const info = (pages: number, loses: Partial<PdfInfo["loses"]> = {}) => ({
   pages: Array.from({ length: pages }, () => ({ width: 595, height: 842 })),
@@ -36,7 +38,7 @@ const ids = ({ list, refused }: FileList) => [
 ];
 
 describe("the list of files", () => {
-  const three = addFiles(noFiles, [
+  const three = addItems(emptyList<PdfFile>(), [
     pdf(1, 1, { info: undefined }),
     pdf(2, 1, { info: undefined }),
     pdf(3, 1, { info: undefined }),
@@ -55,10 +57,10 @@ describe("the list of files", () => {
       ...three,
       list: remove(three.list, (file) => file.id === id),
     });
-    const good = undoFile(learn(removed(2), 2, { info: info(4) }));
+    const good = undoItem(learn(removed(2), 2, { info: info(4) }));
     expect(ids(good)).toEqual([[1, 2, 3], []]);
     expect(good.list.items[1].info?.pages).toHaveLength(4);
-    const bad = undoFile(learn(removed(2), 2, { problem: "damaged" }));
+    const bad = undoItem(learn(removed(2), 2, { problem: "damaged" }));
     expect(ids(bad)).toEqual([[1, 3], [2]]);
   });
 
@@ -73,7 +75,10 @@ describe("the list of files", () => {
   test("one file over the limit is refused before it is read", () => {
     const large = new File([], "a.pdf");
     Object.defineProperty(large, "size", { value: pdfLimits.bytes + 1 });
-    expect(ids(addFiles(noFiles, [fileFrom(large, 1)]))).toEqual([[], [1]]);
+    expect(ids(addItems(emptyList<PdfFile>(), [fileFrom(large, 1)]))).toEqual([
+      [],
+      [1],
+    ]);
   });
 });
 

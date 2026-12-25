@@ -2,9 +2,9 @@ import { splitExtension } from "../../components/split-file-name";
 import type { Locale } from "../../i18n/locales";
 import { readableName } from "../shared/file-names";
 import type { JobErrorCode } from "../shared/job-error";
-import { undo as undoLast, type Undoable } from "../shared/order";
+import { pdfLimits } from "../shared/pdf-limits";
+import type { UsableList } from "../shared/usable-list";
 import type { Losses, PagePick, PdfInfo, PdfProblem } from "./document";
-import { pdfLimits } from "./limits";
 
 // What the page knows about the chosen files. No React and no pdf-lib here:
 // the page itself never opens a PDF file.
@@ -26,15 +26,7 @@ export interface PdfFile {
 }
 
 /** The files to merge, in their order, and those that cannot be used. */
-export interface FileList {
-  list: Undoable<PdfFile>;
-  refused: PdfFile[];
-}
-
-export const noFiles: FileList = {
-  list: { items: [], removed: [] },
-  refused: [],
-};
+export type FileList = UsableList<PdfFile>;
 
 export const fileFrom = (file: File, id: number): PdfFile => ({
   id,
@@ -43,68 +35,6 @@ export const fileFrom = (file: File, id: number): PdfFile => ({
   // Too much to even read it into memory.
   problem: file.size > pdfLimits.bytes ? "too-large" : undefined,
 });
-
-/** Moves every file with a problem out of the list that gets merged. */
-function sorted({ list, refused }: FileList): FileList {
-  const bad = list.items.filter(({ problem }) => problem);
-  if (bad.length === 0) return { list, refused };
-  return {
-    list: { ...list, items: list.items.filter(({ problem }) => !problem) },
-    refused: [...refused, ...bad],
-  };
-}
-
-export const addFiles = (
-  { list, refused }: FileList,
-  files: PdfFile[],
-): FileList =>
-  sorted({ list: { ...list, items: [...list.items, ...files] }, refused });
-
-/** What a file turned out to be. It may have been removed in the meantime. */
-export function learn(
-  { list, refused }: FileList,
-  id: number,
-  found: Pick<PdfFile, "info" | "problem">,
-): FileList {
-  const known = (file: PdfFile) =>
-    file.id === id ? { ...file, ...found } : file;
-  return sorted({
-    list: {
-      items: list.items.map(known),
-      removed: list.removed.map((removal) => ({
-        ...removal,
-        out: removal.out.map(({ item, index }) => ({
-          item: known(item),
-          index,
-        })),
-      })),
-    },
-    refused,
-  });
-}
-
-export const undoFile = ({ list, refused }: FileList): FileList =>
-  sorted({ list: undoLast(list), refused });
-
-/** Takes a refused file away, or back into the list for another try. */
-export function dropRefused(
-  { list, refused }: FileList,
-  id: number,
-  tryAgain = false,
-): FileList {
-  const left = refused.filter((file) => file.id !== id);
-  const again = tryAgain ? refused.filter((file) => file.id === id) : [];
-  return {
-    list: {
-      ...list,
-      items: [
-        ...list.items,
-        ...again.map((file) => ({ ...file, problem: undefined })),
-      ],
-    },
-    refused: left,
-  };
-}
 
 export const isChecking = (files: PdfFile[]) =>
   files.some(({ info, problem }) => !info && !problem);

@@ -51,7 +51,10 @@ export type Describe<Goal, Done extends Finished> = (
 ) => RowInfo;
 
 /** The reason in the row of an image that did not work. */
-function problemOf(t: ImageText, { shown, state }: BatchItem) {
+export function problemOf(
+  t: ImageText,
+  { shown, state }: Pick<BatchItem, "shown" | "state">,
+) {
   if (state.name === "problem") return t.problems[state.problem];
   if (state.name !== "too-large") return null;
   const { over } = state;

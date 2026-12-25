@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 
 import { Actions, Button } from "../../components/button";
 import { NumberedSection, StatusSection } from "../../components/sheet-section";
@@ -11,11 +11,10 @@ import { goBack, remember, type Remembered } from "../shared/earlier";
 import { FirstChoice, ProgressFigure } from "../shared/image-panels";
 import { Caption } from "../shared/image-parts";
 import { JobError } from "../shared/job-error";
-import { moveTo, remove } from "../shared/order";
+import { keep, moveTo, remove } from "../shared/order";
 import { saveFile } from "../shared/save-file";
 import { sortableText } from "../shared/sortable-list";
 import { useSteps, type Step } from "../shared/use-steps";
-import type { PagePick } from "./document";
 import {
   addFiles,
   contentsOf,
@@ -33,6 +32,15 @@ import {
   type Problem,
 } from "./files";
 import { accept, FilesPanel } from "./files-panel";
+import {
+  isEdited,
+  pagesFor,
+  picksFrom,
+  turnPage,
+  undoPages,
+  type PageList,
+} from "./pages";
+import { PagesPanel } from "./pages-panel";
 import { ResultPanel, type NewFile } from "./result-panel";
 import { runAssemble, runInspect } from "./run";
 import { mergeText } from "./text";
@@ -40,10 +48,24 @@ import { mergeText } from "./text";
 interface Files extends Remembered<Done> {
   name: "files";
   files: FileList;
+  /** What the student did in the next step before coming back. */
+  pages?: PagesOfFiles;
+}
+
+interface PagesOfFiles {
+  pages: PageList;
+  /** The files that these pages came from. */
+  files: PdfFile[];
+}
+
+interface Pages extends Remembered<Done>, PagesOfFiles {
+  name: "pages";
+  /** The step before, to go back to. */
+  list: FileList;
 }
 
 /** The step in which the student decided what goes into the file. */
-type Plan = Files;
+type Plan = Files | Pages;
 
 interface Done extends Remembered<Done> {
   name: "done";
@@ -54,6 +76,7 @@ interface Done extends Remembered<Done> {
 type State =
   | { name: "empty" }
   | Files
+  | Pages
   | { name: "working"; from: Plan; share: number }
   | { name: "problem"; from: Plan; problem: Problem }
   | Done;
@@ -78,6 +101,20 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
     step.update((now) =>
       now.name === "files" ? { ...now, files: how(now.files) } : now,
     );
+
+  const changePages = useCallback(
+    (how: (pages: PageList) => PageList) =>
+      steps
+        .current()
+        .update((now) =>
+          now.name === "pages" ? { ...now, pages: how(now.pages) } : now,
+        ),
+    [steps],
+  );
+  const turn = useCallback(
+    (id: number) => changePages((pages) => turnPage(pages, id)),
+    [changePages],
+  );
 
   function check(step: Step<State>, files: PdfFile[]) {
     for (const { id, file, problem } of files) {
@@ -118,8 +155,13 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
   }
 
   async function make(from: Plan) {
-    const files = from.files.list.items;
-    const picks: PagePick[] = wholeFiles(files);
+    const whole = from.name === "files";
+    const { files, picks } = whole
+      ? {
+          files: from.files.list.items,
+          picks: wholeFiles(from.files.list.items),
+        }
+      : picksFrom(from.files, from.pages);
     const step = steps.go({ name: "working", from, share: 0 });
     try {
       const blob = await runAssemble(
@@ -133,7 +175,11 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
       const contents = contentsOf(files, picks);
       const made: NewFile = {
         blob,
-        name: newName(contents[0].name, "merged", locale),
+        name: newName(
+          contents[0].name,
+          files.length > 1 ? "merged" : "pages",
+          locale,
+        ),
         pages: picks.length,
         contents,
         losses: lossesIn(files),
@@ -196,7 +242,53 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
             }
             onFiles={choose}
             onMerge={() => void make(state)}
+            onPages={() =>
+              steps.go({
+                name: "pages",
+                list: files,
+                files: files.list.items,
+                pages: pagesFor(files.list.items, state.pages),
+                earlier: state.earlier,
+              })
+            }
+            edited={
+              state.pages !== undefined &&
+              isEdited(state.pages.pages, state.pages.files)
+            }
             onBack={backTo(goBack(state.earlier))}
+          />
+        );
+      }
+      case "pages": {
+        const { files, pages, list, earlier } = state;
+        return (
+          <PagesPanel
+            t={t}
+            sortable={sortable}
+            files={files}
+            pages={pages}
+            onMove={(from, to) =>
+              changePages((now) => ({
+                ...now,
+                items: moveTo(now.items, from, to),
+              }))
+            }
+            onRemove={(index) =>
+              changePages((now) => remove(now, (_, at) => at === index))
+            }
+            onKeep={(places) => changePages((now) => keep(now, places))}
+            onTurn={turn}
+            onUndo={() => changePages(undoPages)}
+            onMake={() => void make(state)}
+            onFiles={() =>
+              steps.go({
+                name: "files",
+                files: list,
+                pages: { files, pages },
+                earlier,
+              })
+            }
+            onBack={backTo(goBack(earlier))}
           />
         );
       }
@@ -232,7 +324,7 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
                 variant={again ? "secondary" : "primary"}
                 onClick={() => steps.go(from)}
               >
-                {t.backToFiles}
+                {from.name === "files" ? t.backToFiles : t.backToPages}
               </Button>
               {backButton(backTo(goBack(from.earlier)))}
             </Actions>
@@ -252,7 +344,7 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
               variant="secondary"
               onClick={() => steps.go({ name: "empty" })}
             >
-              {t.another}
+              {from.name === "files" ? t.another : t.anotherPages}
             </Button>
             <Button
               variant="secondary"
@@ -260,7 +352,7 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
                 steps.go({ ...from, earlier: remember(state, true) })
               }
             >
-              {t.again}
+              {from.name === "files" ? t.again : t.againPages}
             </Button>
             {backButton(backTo(goBack(state.earlier, state)))}
           </ResultPanel>
@@ -282,6 +374,7 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
 
   const ads =
     state.name === "empty" ||
+    state.name === "pages" ||
     state.name === "done" ||
     (state.name === "files" && state.files.refused.length === 0);
   return (

@@ -1,0 +1,2 @@
+# A PDF file must keep every byte, even when it looks like text.
+*.pdf binary

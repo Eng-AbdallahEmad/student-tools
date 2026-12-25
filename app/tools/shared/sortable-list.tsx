@@ -51,8 +51,10 @@ type Direction = "up" | "down";
 interface Parts<Item> {
   /** What the row shows beside its bubble. */
   children: (item: Item) => ReactNode;
-  /** A short fact below it, beside the buttons. */
-  meta: (item: Item) => ReactNode;
+  /** A small picture of 88 px, between the bubble and the rest. */
+  picture?: (item: Item) => ReactNode;
+  /** A short fact below the row's content, beside the buttons. */
+  meta?: (item: Item) => ReactNode;
   /** More buttons of 44 px, before the arrows. */
   tools?: (item: Item, name: string) => ReactNode;
 }
@@ -74,70 +76,95 @@ interface RowProps<Item> extends Parts<Item> {
   item: Item;
   itemKey: Key;
   name: string;
-  index: number;
+  isFirst: boolean;
   isLast: boolean;
+  /** The numbers have three digits. */
+  dense: boolean;
   held: boolean;
   onStep: (key: Key, direction: Direction) => void;
   onRemove: (key: Key) => void;
   onGrab: (event: PointerEvent, key: Key) => void;
 }
 
+const plain =
+  "grid-cols-[2.375rem_minmax(0,1fr)] desk:grid-cols-[3rem_2.75rem_minmax(0,1fr)_auto]";
+const withPicture =
+  "grid-cols-[2.375rem_88px_minmax(0,1fr)] desk:grid-cols-[3rem_2.75rem_88px_minmax(0,1fr)_auto]";
+
 function PlainRow<Item>({
   t,
   item,
   itemKey: key,
   name,
-  index,
+  isFirst,
   isLast,
+  dense,
   held,
   children,
+  picture,
   meta,
   tools,
   onStep,
   onRemove,
   onGrab,
 }: RowProps<Item>) {
+  // One row has no order that could change.
+  const alone = isFirst && isLast;
   return (
     <li
-      className={`grid grid-cols-[2.375rem_minmax(0,1fr)] gap-x-3 border-line py-2 not-first:border-t-[1.5px] desk:grid-cols-[3rem_2.75rem_minmax(0,1fr)_auto] desk:items-center desk:gap-x-2.5 ${held ? "bg-tint" : ""}`}
+      className={`grid gap-x-3 border-line [counter-increment:place] py-2 not-first:border-t-[1.5px] desk:items-center desk:gap-x-2.5 ${picture ? withPicture : plain} ${held ? "bg-tint" : ""}`}
     >
+      {/* CSS counts the rows, so a move or a removal draws no other row again. */}
       <span
         aria-hidden="true"
-        className={`figure grid size-9.5 place-items-center rounded-full border-2 leading-none ${index < 99 ? "text-lead desk:text-title" : "text-note desk:text-body"} desk:size-12 ${held ? "border-pencil bg-pencil text-ground" : "border-line text-line"}`}
-      >
-        {index + 1}
-      </span>
+        className={`figure grid size-9.5 place-items-center rounded-full border-2 leading-none before:content-[counter(place)] ${dense ? "text-note desk:text-body" : "text-lead desk:text-title"} desk:size-12 ${held ? "border-pencil bg-pencil text-ground" : "border-line text-line"}`}
+      />
+      {picture && (
+        <div className="row-span-2 desk:order-1 desk:row-span-1">
+          {picture(item)}
+        </div>
+      )}
       <div className="min-w-0 self-center desk:order-1">{children(item)}</div>
       {/* The grip is for fingers and the mouse. The arrows do the same for
           everybody, so it is not in the way of the keyboard. */}
-      <span
-        aria-hidden="true"
-        data-grip
-        onPointerDown={(event) => onGrab(event, key)}
-        className="grid size-11 touch-none place-items-center text-line select-none -ms-1 cursor-grab desk:ms-0"
-      >
-        <Icon name="grip" />
-      </span>
+      {alone ? (
+        <span />
+      ) : (
+        <span
+          aria-hidden="true"
+          data-grip
+          onPointerDown={(event) => onGrab(event, key)}
+          className="grid size-11 touch-none place-items-center text-line select-none -ms-1 cursor-grab desk:ms-0"
+        >
+          <Icon name="grip" />
+        </span>
+      )}
       <div className="flex min-w-0 flex-wrap items-center justify-between desk:order-2 desk:gap-x-6">
-        <div className="min-w-0 text-note text-ink-quiet desk:text-small">
-          {meta(item)}
-        </div>
+        {meta && (
+          <div className="min-w-0 text-note text-ink-quiet desk:text-small">
+            {meta(item)}
+          </div>
+        )}
         <div className="ms-auto -me-2.5 flex flex-wrap justify-end">
           {tools?.(item, name)}
-          <IconButton
-            icon="arrowUp"
-            label={t.moveUp(name)}
-            data-move="up"
-            disabled={index === 0}
-            onClick={() => onStep(key, "up")}
-          />
-          <IconButton
-            icon="arrowDown"
-            label={t.moveDown(name)}
-            data-move="down"
-            disabled={isLast}
-            onClick={() => onStep(key, "down")}
-          />
+          {!alone && (
+            <>
+              <IconButton
+                icon="arrowUp"
+                label={t.moveUp(name)}
+                data-move="up"
+                disabled={isFirst}
+                onClick={() => onStep(key, "up")}
+              />
+              <IconButton
+                icon="arrowDown"
+                label={t.moveDown(name)}
+                data-move="down"
+                disabled={isLast}
+                onClick={() => onStep(key, "down")}
+              />
+            </>
+          )}
           <IconButton
             icon="close"
             label={t.remove(name)}
@@ -155,11 +182,24 @@ const Row = memo(PlainRow) as typeof PlainRow;
 const edge = 72;
 const speed = 12;
 
+/** How many rows are added at a time. */
+const portion = 40;
+
 export function SortableList<Item>(props: SortableProps<Item>) {
-  const { t, label, items, keyOf, nameOf, children, meta, tools } = props;
+  const { t, label, items, keyOf, nameOf } = props;
+  const { children, picture, meta, tools } = props;
   const list = useRef<HTMLOListElement>(null);
   const [dragged, setDragged] = useState<Key | null>(null);
   const [said, setSaid] = useState("");
+  // Hundreds of rows at once would block a weak phone for seconds. The rest
+  // comes in portions, and the page can answer between them.
+  const [shown, setShown] = useState(portion);
+  const total = items.length;
+  useEffect(() => {
+    if (shown >= total) return;
+    const timer = setTimeout(() => setShown(shown + portion));
+    return () => clearTimeout(timer);
+  }, [shown, total]);
   /** How high the finger is now, while a row is dragged. */
   const height = useRef<number | null>(null);
   /** The order on the page is not yet the one that was asked for. */
@@ -265,9 +305,9 @@ export function SortableList<Item>(props: SortableProps<Item>) {
         }}
         onPointerUp={drop}
         onPointerCancel={drop}
-        className={dragged === null ? undefined : "cursor-grabbing"}
+        className={`[counter-reset:place] ${dragged === null ? "" : "cursor-grabbing"}`}
       >
-        {items.map((item, index) => {
+        {items.slice(0, shown).map((item, index) => {
           const key = keyOf(item);
           return (
             <Row
@@ -276,9 +316,11 @@ export function SortableList<Item>(props: SortableProps<Item>) {
               item={item}
               itemKey={key}
               name={nameOf(item)}
-              index={index}
+              isFirst={index === 0}
               isLast={index === items.length - 1}
+              dense={items.length > 99}
               held={key === dragged}
+              picture={picture}
               meta={meta}
               tools={tools}
               onStep={step}

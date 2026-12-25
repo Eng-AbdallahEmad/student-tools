@@ -32,8 +32,13 @@ test("the development server knows every package that loads later", async () => 
     command: "serve",
     mode: "development",
   });
-  expect(loadedLater()).toEqual(["client-zip"]);
+  expect(loadedLater().sort()).toEqual([
+    "client-zip",
+    "pdfjs-dist/legacy/build/pdf.mjs",
+  ]);
   expect(optimizeDeps?.include).toEqual(expect.arrayContaining(loadedLater()));
+  // Vite does not look into workers, and only they use this one.
+  expect(optimizeDeps?.include).toContain("pdf-lib");
   // This one has to stay its own unmodified file.
   expect(optimizeDeps?.include).not.toContain("libheif-js");
 });

@@ -23,7 +23,7 @@ export default defineConfig(({ command }) => {
     // to stay a separate, unmodified file (see app/tools/shared/open-photo.ts).
     // pdf-lib is on the list because Vite does not look into workers either.
     optimizeDeps: {
-      include: ["client-zip", "pdf-lib"],
+      include: ["client-zip", "pdf-lib", "pdfjs-dist/legacy/build/pdf.mjs"],
     },
   };
 });

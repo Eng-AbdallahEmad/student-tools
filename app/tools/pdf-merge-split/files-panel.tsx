@@ -148,6 +148,8 @@ export function FilesPanel({
   onTryAgain,
   onFiles,
   onMerge,
+  onPages,
+  edited,
   onBack,
 }: {
   t: MergeText;
@@ -160,6 +162,10 @@ export function FilesPanel({
   onTryAgain: (id: number) => void;
   onFiles: (files: File[]) => void;
   onMerge: () => void;
+  /** Opens the step for single pages. */
+  onPages: () => void;
+  /** The student changed single pages before, and merging here ignores that. */
+  edited: boolean;
   /** Only when there is an earlier result, which is not lost. */
   onBack?: () => void;
 }) {
@@ -211,7 +217,10 @@ export function FilesPanel({
     advice = <p>{t.needsTwo}</p>;
   } else if (!checking) {
     advice = (
-      <LossNotes t={t} title={t.willChange} losses={lossesIn(items)} named />
+      <>
+        <LossNotes t={t} title={t.willChange} losses={lossesIn(items)} named />
+        {edited && <p>{t.pagesKept}</p>}
+      </>
     );
   }
 
@@ -283,8 +292,11 @@ export function FilesPanel({
             {checking ? t.checkingAll : t.merge(items.length)}
           </Button>
         )}
+        {items.length === 1 && !over && !checking && (
+          <Button onClick={onPages}>{t.choosePages}</Button>
+        )}
         <FileButton
-          variant={enough ? "secondary" : "primary"}
+          variant={items.length > 0 ? "secondary" : "primary"}
           icon="plus"
           accept={accept}
           multiple
@@ -292,6 +304,11 @@ export function FilesPanel({
         >
           {t.add}
         </FileButton>
+        {enough && !over && !checking && (
+          <Button variant="secondary" onClick={onPages}>
+            {t.choosePages}
+          </Button>
+        )}
         {back}
       </Actions>
     </NumberedSection>

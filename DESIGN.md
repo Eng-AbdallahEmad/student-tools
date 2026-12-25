@@ -251,7 +251,7 @@ Long rounded bubbles.
 - **Primary:** green, white 18px bold text, at least 56px high. One in each state.
 - **Secondary:** white with a 2px green outline, at least 48px high.
 - **Caution:** white with a brown outline, for actions with a cost. Never the main action, never automatic.
-- **States:** hover changes the fill, press shrinks to 98.5%, and focus shows a 3px ink outline with a 3px gap.
+- **States:** hover changes the fill, press shrinks to 98.5%, and focus shows a 3px ink outline with a 3px gap. In high-contrast mode every button keeps a visible border, and choice bubbles become the browser's own radio buttons.
 
 ### Numbered section
 
@@ -312,7 +312,7 @@ Each file problem is one answer with a letter bubble that fills on hover and foc
 
 ### Drop area
 
-The section tint with four black corner squares, like the marks that a scanner looks for. Wide screens only.
+The section tint with four black corner squares, like the marks that a scanner looks for. A file held over it draws a 3px green outline. Wide screens only.
 
 ## Do's and Don'ts
 

@@ -277,6 +277,8 @@ Decide after launch, from what students ask for.
 
 - Final site name. "أدوات الطالب" / "Student Tools" is a working name, in `app/i18n/ar.ts` and `en.ts`.
 - Site icon. There is none now, because the site name is not final. A filled answer bubble would fit the design.
+- Batch 03: when a tool changes state without a page load, announce it from a live region that is already on the page, and move the keyboard focus to the new state. The preview pages cannot show this.
+- Batch 03: check the type of dropped files. The file picker filters them, but a drop does not.
 - Batch 03: set `maxInputBytes` in `app/tools/image-compress/limits.ts` from tests on a real phone. A test stops the tool from going live without it.
 - Batch 09: check if the host adds a trailing slash (`/ar` to `/ar/`). If it does, use that form in links and canonical URLs, to avoid a redirect on every page load.
 - Add `eslint-plugin-jsx-a11y` when it supports ESLint 10.

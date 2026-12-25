@@ -1,6 +1,7 @@
 import { downloadZip } from "client-zip";
 
 import { splitExtension } from "../../components/split-file-name";
+import { splitLetters } from "../../site/split-letters";
 
 export interface ZipEntry {
   name: string;
@@ -14,10 +15,7 @@ const bytesIn = (text: string) => new TextEncoder().encode(text).length;
  * A longer name loses letters before its last words, which tell versions apart.
  */
 function fitName(stem: string, ending: string): string {
-  const letters = Array.from(
-    new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(stem),
-    ({ segment }) => segment,
-  );
+  const letters = splitLetters(stem);
   while (letters.length > 1 && bytesIn(letters.join("") + ending) > 240) {
     letters.splice(Math.max(0, letters.length - 30), 1);
   }

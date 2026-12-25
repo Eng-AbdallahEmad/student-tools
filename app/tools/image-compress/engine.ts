@@ -1,5 +1,15 @@
-import { mimeTypes, type ImageInfo, type ImageType } from "../shared/image-info";
-import { JobError } from "../shared/job-error";
+import {
+  contextOf,
+  drawn,
+  openImage,
+  release,
+  type Canvas,
+} from "../shared/image-canvas";
+import {
+  mimeTypes,
+  type ImageInfo,
+  type ImageType,
+} from "../shared/image-info";
 import type { Goal } from "./goal";
 import { maxResultPixels } from "./limits";
 import {
@@ -22,52 +32,9 @@ export interface Compressed extends Version {
   original: { width: number; height: number };
 }
 
-type Canvas = OffscreenCanvas;
-
-function drawn(
-  source: ImageBitmap | Canvas,
-  width: number,
-  height: number,
-): Canvas {
-  const canvas = new OffscreenCanvas(width, height);
-  // Every canvas is read back several times, so keep it out of the GPU.
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new JobError("unsupported");
-  context.imageSmoothingQuality = "high";
-  context.drawImage(source, 0, 0, width, height);
-  return canvas;
-}
-
-/** Gives the memory back now, not when the browser gets to it. */
-function release(canvas: Canvas) {
-  canvas.width = 0;
-  canvas.height = 0;
-}
-
-/** Fails early and clearly on browsers that are too old for this tool. */
-export function requireSupport() {
-  if (
-    typeof createImageBitmap !== "function" ||
-    typeof OffscreenCanvas !== "function" ||
-    typeof OffscreenCanvas.prototype.convertToBlob !== "function"
-  ) {
-    throw new JobError("unsupported");
-  }
-}
-
-export async function openImage(file: Blob): Promise<ImageBitmap> {
-  try {
-    // Without options, this applies the EXIF rotation and converts colors.
-    return await createImageBitmap(file);
-  } catch {
-    throw new JobError("damaged");
-  }
-}
-
 /** True when at least one pixel lets the background through. */
 function hasTransparency(canvas: Canvas): boolean {
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return true;
+  const context = contextOf(canvas, { willReadFrequently: true });
   const rows = 256;
   for (let y = 0; y < canvas.height; y += rows) {
     const height = Math.min(rows, canvas.height - y);
@@ -98,7 +65,11 @@ async function canSaveWebp(): Promise<boolean> {
 }
 
 /** JPG when nothing is lost by it. A transparent image never becomes a JPG. */
-async function resultType(type: ImageType, canvas: () => Canvas, info: ImageInfo) {
+async function resultType(
+  type: ImageType,
+  canvas: () => Canvas,
+  info: ImageInfo,
+) {
   if (type === "jpg") return "jpg";
   if (type === "webp" && (await canSaveWebp())) return "webp";
   return info.mayBeTransparent && hasTransparency(canvas()) ? "png" : "jpg";
@@ -126,7 +97,7 @@ export async function compressImage({
     onProgress?.(finished / steps);
   };
 
-  const bitmap = await openImage(file);
+  const bitmap = await openImage(file, info);
   const original = { width: bitmap.width, height: bitmap.height };
   const fit = Math.min(
     1,
@@ -184,8 +155,7 @@ function busiestStrip(bitmap: ImageBitmap) {
     Math.max(1, Math.round(width * scale)),
     Math.max(1, Math.round(height * scale)),
   );
-  const context = small.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new JobError("unsupported");
+  const context = contextOf(small, { willReadFrequently: true });
   const { data } = context.getImageData(0, 0, small.width, small.height);
 
   // Edges in each cell of a grid. A strip is a few cells wide and high.
@@ -237,8 +207,7 @@ export async function sameStrips(versions: Blob[]): Promise<Blob[]> {
     const bitmap = await openImage(version);
     place ??= busiestStrip(bitmap);
     const canvas = new OffscreenCanvas(strip.width, strip.height);
-    const context = canvas.getContext("2d");
-    if (!context) throw new JobError("unsupported");
+    const context = contextOf(canvas);
     context.imageSmoothingQuality = "high";
     context.drawImage(
       bitmap,

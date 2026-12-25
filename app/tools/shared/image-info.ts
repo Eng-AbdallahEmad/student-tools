@@ -56,17 +56,34 @@ const ascii = (view: DataView, offset: number, length: number) =>
     ...new Uint8Array(view.buffer, view.byteOffset + offset, length),
   );
 
+/** More stray bytes than this are damage, not filling. */
+const mostStrayBytes = 65_536;
+
+/**
+ * Some programs leave stray bytes between two segments. Browsers skip them, so
+ * this does too. Null when no segment follows.
+ */
+async function nextSegment(
+  reader: Reader,
+  offset: number,
+): Promise<number | null> {
+  for (let at = offset; at <= offset + mostStrayBytes; at += 1) {
+    const pair = await reader.read(at, 2);
+    if (!pair) return null;
+    const isMarker = ![0, 0xff].includes(pair.getUint8(1));
+    if (pair.getUint8(0) === 0xff && isMarker) return at;
+  }
+  return null;
+}
+
 /** Walks over the segments of a JPG until the one with the dimensions. */
 async function readJpg(reader: Reader): Promise<FileCheck> {
-  let offset = 2;
+  let next = 2;
   for (;;) {
-    const head = await reader.read(offset, 4);
-    if (head?.getUint8(0) !== 0xff) return refuse("damaged");
+    const offset = await nextSegment(reader, next);
+    const head = offset === null ? null : await reader.read(offset, 4);
+    if (offset === null || !head) return refuse("damaged");
     const marker = head.getUint8(1);
-    if (marker === 0xff) {
-      offset += 1; // Padding between segments.
-      continue;
-    }
     // Every SOF marker, but not DHT (c4), JPG (c8) and DAC (cc).
     const isFrame =
       marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
@@ -77,7 +94,7 @@ async function readJpg(reader: Reader): Promise<FileCheck> {
     }
     // The image data starts, and there were no dimensions before it.
     if (marker === 0xda || marker === 0xd9) return refuse("damaged");
-    offset += 2 + head.getUint16(2);
+    next = offset + 2 + head.getUint16(2);
   }
 }
 

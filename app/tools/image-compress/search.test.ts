@@ -141,3 +141,21 @@ test("a PNG changes only its dimensions", async () => {
   expect(result.width).toBeLessThan(4000);
   expect(tries.length).toBeLessThanOrEqual(maxTries);
 });
+
+test("a PNG that grows when it is reduced keeps its dimensions", async () => {
+  // Reduced flat colors get soft edges, and those are hard to pack.
+  const { result } = await searchUnderTarget({
+    width: 3000,
+    height: 2000,
+    targetBytes: 500_000,
+    clarity: normalClarity,
+    lossless: true,
+    encode: (width, height) =>
+      Promise.resolve({
+        width,
+        height,
+        bytes: width === 3000 ? 620_000 : 700_000,
+      }),
+  }).then((version) => ({ result: version }));
+  expect(result).toEqual({ width: 3000, height: 2000, bytes: 620_000 });
+});

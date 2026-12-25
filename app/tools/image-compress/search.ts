@@ -115,7 +115,10 @@ export async function searchUnderTarget<Result extends Attempt>({
       );
     }
   }
-  if (lossless) return smallestResult;
+  if (lossless) {
+    // Fewer pixels can take more bytes: flat colors get soft edges.
+    return smallestResult.bytes < full.bytes ? smallestResult : full;
+  }
 
   const lowest = await at(smallest, lowestQuality);
   if (!isUnder(lowest)) return lowest;

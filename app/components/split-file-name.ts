@@ -1,7 +1,4 @@
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
-const split = (text: string) =>
-  Array.from(graphemes.segment(text), ({ segment }) => segment);
+import { splitLetters as split } from "../site/split-letters";
 
 /** "report.final.pdf" gives "report.final" and "pdf". */
 export function splitExtension(fileName: string): {

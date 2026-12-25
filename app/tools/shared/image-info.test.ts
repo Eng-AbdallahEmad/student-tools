@@ -57,6 +57,25 @@ const ok = (
 ) => ({ ok: true, info: { type, width, height, mayBeTransparent } });
 const refused = (problem: string) => ({ ok: false, problem });
 
+describe("JPG with stray bytes between its segments", () => {
+  const exif = segment(0xe1, fill(40));
+
+  test.each([
+    ["two zero bytes", [0, 0]],
+    ["bytes that look like a marker", [7, 0xff, 0, 9]],
+    ["filling before the marker", [0, 0xff, 0xff]],
+  ])("%s", async (_, stray) => {
+    expect(await checkImage(jpg(exif, stray, frame(2000, 1500)))).toEqual(
+      ok("jpg", 2000, 1500, false),
+    );
+  });
+
+  test("too many of them are damage, and end the search", async () => {
+    const image = jpg(exif, fill(70_000), frame(2000, 1500));
+    expect(await checkImage(image)).toEqual(refused("damaged"));
+  });
+});
+
 describe("JPG", () => {
   test("dimensions after a large EXIF block and a color profile", async () => {
     const exif = segment(0xe1, fill(60_000));

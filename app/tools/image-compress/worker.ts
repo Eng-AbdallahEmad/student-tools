@@ -1,11 +1,6 @@
 import type { ImageInfo } from "../shared/image-info";
-import { serveJob } from "../shared/serve-job";
-import {
-  compressImage,
-  requireSupport,
-  sameStrips,
-  type Compressed,
-} from "./engine";
+import { serveImageJob } from "../shared/serve-image-job";
+import { compressImage, sameStrips, type Compressed } from "./engine";
 import type { Goal } from "./goal";
 import { lessClarity, normalClarity } from "./search";
 
@@ -26,8 +21,7 @@ export interface CompressResult {
   strips?: Blob[];
 }
 
-serveJob<CompressRequest, CompressResult>(async (request, onProgress) => {
-  requireSupport();
+serveImageJob<CompressRequest, CompressResult>(async (request, onProgress) => {
   const { current, ...job } = request;
   const version = await compressImage({
     ...job,

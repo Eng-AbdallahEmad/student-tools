@@ -3,12 +3,17 @@ import type { Tool } from "../types";
 export const imageResize: Tool = {
   slug: "image-resize",
   category: "image",
-  status: "planned",
+  status: "live",
   text: {
     ar: {
       name: "تغيير أبعاد الصور",
       description: "تغيير عرض الصورة وارتفاعها بالبكسل أو بالنسبة المئوية.",
       problem: "أبعاد الصورة غير مناسبة",
+      steps: [
+        "كتابة العرض أو الارتفاع بالبكسل، أو اختيار نسبة مئوية.",
+        "اختيار صورة واحدة أو عدة صور.",
+        "تنزيل الصور بالأبعاد الجديدة.",
+      ],
       faq: [
         {
           question: "كيف يبقى شكل الصورة دون تمدد؟",
@@ -27,6 +32,11 @@ export const imageResize: Tool = {
       description:
         "Change the width and height of an image in pixels or percent.",
       problem: "The image has the wrong dimensions",
+      steps: [
+        "Type a width or height in pixels, or choose a percent.",
+        "Choose one image or several.",
+        "Download the images in their new dimensions.",
+      ],
       faq: [
         {
           question: "How do I avoid stretching the image?",

@@ -3,13 +3,18 @@ import type { Tool } from "../types";
 export const imageConvert: Tool = {
   slug: "image-convert",
   category: "image",
-  status: "planned",
+  status: "live",
   text: {
     ar: {
       name: "تحويل صيغة الصور",
       description:
         "تحويل صور HEIC وJPG وPNG وWebP إلى صيغة تفتح على معظم الأجهزة.",
       problem: "الصورة لا تفتح، أو صيغتها غير مقبولة",
+      steps: [
+        "اختيار الصيغة المطلوبة، مثل JPG.",
+        "اختيار صورة واحدة أو عدة صور، ومنها صور HEIC.",
+        "تنزيل الصور بعد تحويلها.",
+      ],
       faq: [
         {
           question: "لماذا لا تفتح صور الآيفون على بعض الأجهزة؟",
@@ -28,6 +33,11 @@ export const imageConvert: Tool = {
       description:
         "Turn HEIC, JPG, PNG and WebP images into a format that opens on most devices.",
       problem: "The image does not open, or its format is not accepted",
+      steps: [
+        "Choose the format you need, such as JPG.",
+        "Choose one image or several, HEIC photos included.",
+        "Download the converted images.",
+      ],
       faq: [
         {
           question: "Why do iPhone photos not open on some devices?",

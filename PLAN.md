@@ -43,7 +43,7 @@ If Claude gets the same thing wrong twice, stop correcting. Use `/rewind` or `/c
 - [x] 01 Foundation, no styling
 - [x] 02 Design direction
 - [x] 03 Tool shell + image compress
-- [ ] 04 Image crop, resize, convert
+- [x] 04 Image crop, resize, convert
 - [ ] 05 PDF merge/split + images to PDF
 - [ ] 06 GPA calculator
 - [ ] 07 Video compress
@@ -160,6 +160,8 @@ Unit tests for the logic and one Playwright test per tool, including a real HEIC
 ```
 
 **You check:** crop with your thumb, and convert a real iPhone photo.
+
+**Decided:** HEIC photos open with the browser's own decoder when it has one. Otherwise the convert tool loads `libheif-js` 1.23.7 (LGPL-3.0), about 0.7 MB, as a separate and unmodified file. Its notice is `public/licenses/libheif.txt`, and a test keeps both on the same version. The other image tools send HEIC photos to the convert tool.
 
 ## 05 PDF merge/split + images to PDF
 
@@ -282,4 +284,6 @@ Decide after launch, from what students ask for.
 - Keep the screen awake during a long batch of images, as batch 07 does for video. If the phone sleeps, the open image can end as "stopped", and "compress the rest" repeats it.
 - Browsers inside apps such as Facebook may block downloads of files that the page made. Check on a phone before the launch.
 - Batch 09: check if the host adds a trailing slash (`/ar` to `/ar/`). If it does, use that form in links and canonical URLs, to avoid a redirect on every page load.
+- Batch 09: the host must serve `.mjs` files as JavaScript, or HEIC photos do not open. Check it on the real host.
+- Batch 08: link to `/licenses/libheif.txt` from the terms page too.
 - Add `eslint-plugin-jsx-a11y` when it supports ESLint 10.

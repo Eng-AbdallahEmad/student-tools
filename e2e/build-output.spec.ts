@@ -69,18 +69,45 @@ test("image compress works in the real build", async ({ page }) => {
   const names = unzip(readFileSync(await download.path())).map(
     ({ name }) => name,
   );
-  expect(names).toEqual([
-    "photo-compressed.jpg",
-    "photo-compressed (2).jpg",
-  ]);
+  expect(names).toEqual(["photo-compressed.jpg", "photo-compressed (2).jpg"]);
+});
+
+test("the HEIC decoder is its own file, unmodified, with its license", () => {
+  const [decoder, ...others] = files.filter((file) =>
+    file.includes("libheif-"),
+  );
+  expect(others).toEqual([]);
+  expect(
+    readFileSync(join(root, decoder)).equals(
+      readFileSync("node_modules/libheif-js/libheif-wasm/libheif-bundle.mjs"),
+    ),
+  ).toBe(true);
+  expect(read("licenses/libheif.txt")).toContain("LESSER GENERAL PUBLIC");
+});
+
+test("a HEIC photo opens in the real build", async ({ page }) => {
+  await page.goto(toolPath("ar", "image-convert"), {
+    waitUntil: "networkidle",
+  });
+  await page
+    .locator("main input[type=file]")
+    .setInputFiles("e2e/fixtures/iphone.heic");
+  await page.getByRole("button", { name: "تحويل الصورة" }).click();
+  await expect(
+    page.getByRole("heading", { name: "الصورة جاهزة" }),
+  ).toBeVisible();
 });
 
 test("nothing from the preview reaches production", () => {
   const text = files.filter((file) => /\.(html|js|css|data)$/.test(file));
   for (const file of text) {
-    expect(read(file)).not.toMatch(/رقم مؤقت|not tested yet|\/preview\/|limit-test|limit-images/);
+    expect(read(file)).not.toMatch(
+      /رقم مؤقت|not tested yet|\/preview\/|limit-test|limit-images/,
+    );
   }
-  expect(files.filter((file) => /sample|preview|limit-test/.test(file))).toEqual([]);
+  expect(
+    files.filter((file) => /sample|preview|limit-test/.test(file)),
+  ).toEqual([]);
 });
 
 test("a build with NODE_ENV=development fails and publishes nothing", () => {

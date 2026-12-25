@@ -78,6 +78,19 @@ export interface Plan extends Size {
   capped: boolean;
 }
 
+/** Phones refuse a canvas with a longer side, even when it has few pixels. */
+const longestSide = 16_384;
+
+/** Only when it gets longer. An image that was that long can stay so. */
+function withoutLongSide(size: Size, original: Size): Size {
+  const most = Math.max(longestSide, original.width, original.height);
+  const fit = Math.min(1, most / Math.max(size.width, size.height));
+  return {
+    width: Math.max(1, Math.floor(size.width * fit)),
+    height: Math.max(1, Math.floor(size.height * fit)),
+  };
+}
+
 export function planSize(goal: Goal, original: Size): Plan {
   const { width: w, height: h } = original;
   const at = (value: number) => Math.max(1, Math.round(value));
@@ -91,7 +104,11 @@ export function planSize(goal: Goal, original: Size): Plan {
           width: goal.width ?? at((w * (goal.height ?? h)) / h),
           height: goal.height ?? at((h * (goal.width ?? w)) / w),
         };
-  const fits = drawable(wanted.width, wanted.height);
+  // Nothing to draw, so there is nothing that a phone could refuse.
+  const same = wanted.width === w && wanted.height === h;
+  const fits = same
+    ? wanted
+    : withoutLongSide(drawable(wanted.width, wanted.height), original);
   const bothTyped =
     goal.by === "pixels" &&
     goal.width !== undefined &&

@@ -146,7 +146,7 @@ The idea does real work. One hundred bubbles stand for the whole file, and compr
 
 The site name is not final, so nothing depends on it. The marks, the rules and the bubbles are the identity.
 
-The home and image compress pages are built. PDF merge and the GPA calculator are approved as mockups in `docs/design/approved/`, and this file marks their parts **approved, not built**.
+The home page and the four image tools are built. PDF merge and the GPA calculator are approved as mockups in `docs/design/approved/`, and this file marks their parts **approved, not built**.
 
 **Key Characteristics:**
 
@@ -266,6 +266,20 @@ The fourth choice opens one row below the bubbles: a typed size in KB, or a qual
 - A missing or wrong number is asked for only after the main button is pressed: a red outline, one line of text, and the focus in the field.
 - The slider is the browser's own, in green.
 
+### Typed numbers
+
+The same 44px rounded field as in "Other size", with its name above it when there are two side by side. The lock between width and height is the browser's own checkbox, in green. With a locked ratio, the second field shows what follows from the first, or "تلقائي" when several images have different ratios.
+
+### Crop editor
+
+The image lies on the section tint. The frame is a double line, white and ink, so it shows on every photo, and its handles are the black corner squares of a scanner, 18px in a 44px target. The rest of the image is darkened with ink at 60%.
+
+- **Touch:** one finger moves the frame, a corner or the view. Two fingers zoom. At the edge of the stage the image moves on under the finger. The page never scrolls or zooms from here.
+- **Keyboard:** the frame and each corner are buttons that the arrow keys move, and Shift makes the steps one pixel.
+- **Phones:** the title of the editor moves to the top of the screen, and everything from there to the main button fits below it.
+- **Tools:** turn and zoom are icon buttons of 44px, because their signs are known. Every other action keeps its word.
+- A square for a profile photo is a full square. No circle is drawn on it.
+
 ### Status bar
 
 The same bar, without a number: tint for working and success, warning tint for a cost, red for an error. Errors are announced at once, the others politely. The keyboard focus moves to this bar when the state changes.
@@ -284,7 +298,7 @@ The same circle does different jobs, so its size, its content and its fill alway
 | **Grade** | Pick a grade, then show it | A, B+, C | 46px, 38px in a closed row | It is chosen, and always in a closed row | Approved, not built |
 | **Quantity** | Show one percent | Empty | As wide as the grid allows | That percent is there | Built |
 
-- **Choice bubbles** are native radio buttons. The label sits outside the circle and turns bold when chosen, and the bubble and label together are the touch target. Use them for up to four short options.
+- **Choice bubbles** are native radio buttons. The label sits outside the circle and turns bold when chosen, and the bubble and label together are the touch target. Use them for up to four short options, or six when each is as short as "4:3".
 - **Order bubbles** are not a choice. They stay outlined, because a position is not an answer. A file moves by dragging or with 44px arrow buttons, and every bubble renumbers at once. Removing a file needs an undo.
 - **Grade bubbles** are also radio buttons, but the grade is inside the circle, as on a real sheet, so the circle itself is the 46px touch target. A finished course closes to one row with its filled 38px bubble. Tapping the row opens the choices. Removing a course needs an undo.
 - **Quantity bubbles** are never touched. They are hidden from screen readers, and the same fact stands in text.

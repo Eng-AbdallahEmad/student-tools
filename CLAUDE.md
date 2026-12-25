@@ -93,4 +93,7 @@ Arabic is designed first, not mirrored from English:
 - An `OffscreenCanvas` without a context throws when it is saved.
 - On Windows, Vitest finds no tests when the terminal stands in `d:\` instead of `D:\`. Use the capital letter.
 - `<wbr>` breaks a line even inside `whitespace-nowrap`.
+- Chrome clips an Arabic placeholder below the line and ignores its line height. Use `placeholder:overflow-visible`.
+- iPhone photos in HEIC are Display P3. `libheif` gives the raw numbers, so tell the browser the color space, or the colors turn pale.
+- New image tools start from `app/tools/shared/image-batch-tool.tsx`. `image-crop` and `image-compress` have steps of their own.
 - Do not trim the font files to the characters in our own text. Students type course names and choose files with any name.

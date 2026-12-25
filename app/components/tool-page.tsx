@@ -32,7 +32,7 @@ export function ToolPage({
       <div className="desk:grid desk:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="px-3.5 pt-3 pb-3.5 desk:border-e-2 desk:border-line desk:p-7">
           <h1 className="heading text-head desk:text-head-lg">{text.name}</h1>
-          <p className="desk:text-lead">{text.description}</p>
+          <p className="text-pretty desk:text-lead">{text.description}</p>
           <p className="mt-4 hidden gap-2 text-small desk:flex">
             <span className="-ms-1 mt-0.5 text-line">
               <Icon name="device" small />
@@ -91,7 +91,7 @@ export function ToolPage({
             {text.faq.map(({ question, answer }) => (
               <div key={question} className="max-w-prose">
                 <h3 className="font-bold">{question}</h3>
-                <p>{answer}</p>
+                <p className="text-pretty">{answer}</p>
               </div>
             ))}
           </div>

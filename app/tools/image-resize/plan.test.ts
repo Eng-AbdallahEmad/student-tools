@@ -113,5 +113,26 @@ describe("the new dimensions", () => {
     expect(plan.capped).toBe(true);
     expect(plan.width * plan.height).toBeLessThanOrEqual(maxResultPixels);
     expect(plan.width / plan.height).toBeCloseTo(4 / 3, 2);
+
+    // Few pixels, but one side would be 450,000 long.
+    const strip = { width: 60, height: 9000 };
+    const long = planSize({ by: "pixels", width: 3000 }, strip);
+    expect(long).toMatchObject({ width: 109, height: 16_384, capped: true });
+    const screenshot = { width: 800, height: 20_000 };
+    expect(planSize({ by: "pixels", width: 799 }, screenshot)).toMatchObject({
+      width: 799,
+      height: 19_975,
+      capped: false,
+    });
+  });
+
+  test("a large photo that keeps its dimensions is not touched", () => {
+    const large = { width: 5712, height: 4284 };
+    expect(planSize({ by: "percent", percent: 100 }, large)).toEqual({
+      ...large,
+      enlarged: false,
+      stretched: false,
+      capped: false,
+    });
   });
 });

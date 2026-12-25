@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T12:16:26.948Z",
+  "title": "Design System: Student Tools",
+  "extensions": {
+    "colorMeta": {
+      "line": {
+        "role": "primary",
+        "displayName": "Sheet Green",
+        "canonical": "#0b7048"
+      },
+      "tint": {
+        "role": "primary",
+        "displayName": "Section Tint",
+        "canonical": "#dcf3e6"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Print Black",
+        "canonical": "#24262d"
+      },
+      "pencil": {
+        "role": "neutral",
+        "displayName": "Pencil",
+        "canonical": "#33353d"
+      },
+      "erased": {
+        "role": "neutral",
+        "displayName": "Erased",
+        "canonical": "#d3e2da"
+      },
+      "warning": {
+        "role": "secondary",
+        "displayName": "Warning Brown",
+        "canonical": "#7a4300"
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Stop Red",
+        "canonical": "#b3121f"
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "The question on the home page, wide screens only."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The one number that matters on the screen."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything else."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "state",
+        "value": "150ms",
+        "purpose": "Hover and press feedback."
+      },
+      {
+        "name": "erase",
+        "value": "260ms cubic-bezier(0.2, 0.8, 0.2, 1), 5ms between bubbles",
+        "purpose": "Erased bubbles rub out once when a result appears."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desk",
+        "value": "56.25rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action of a state.",
+      "html": "<button class=\"ds-btn-primary\" dir=\"rtl\">اختيار الصور</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;font:700 18px/1.7 Almarai,sans-serif;padding:8px 18px;min-height:56px;cursor:pointer;transition:background-color .15s,transform .15s;background:#0b7048;color:#fff;border:0}.ds-btn-primary:hover{background:#085436}.ds-btn-primary:active{transform:scale(.985)}.ds-btn-primary:focus-visible{outline:3px solid #24262d;outline-offset:3px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Another way forward.",
+      "html": "<button class=\"ds-btn-secondary\" dir=\"rtl\">ضغط صورة أخرى</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;font:700 18px/1.7 Almarai,sans-serif;padding:8px 18px;min-height:56px;cursor:pointer;transition:background-color .15s,transform .15s;font-size:16px;min-height:48px;background:#fff;color:#24262d;border:2px solid #0b7048}.ds-btn-secondary:hover{background:#dcf3e6}.ds-btn-secondary:active{transform:scale(.985)}.ds-btn-secondary:focus-visible{outline:3px solid #24262d;outline-offset:3px}"
+    },
+    {
+      "name": "Caution Button",
+      "kind": "button",
+      "refersTo": "button-caution",
+      "description": "An action with a cost. Never the main one.",
+      "html": "<button class=\"ds-btn-caution\" dir=\"rtl\">تصغير أكثر مع وضوح أقل</button>",
+      "css": ".ds-btn-caution{display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;font:700 18px/1.7 Almarai,sans-serif;padding:8px 18px;min-height:56px;cursor:pointer;transition:background-color .15s,transform .15s;font-size:16px;min-height:48px;background:#fff;color:#7a4300;border:2px solid #7a4300}.ds-btn-caution:hover{background:#ffedc2}.ds-btn-caution:active{transform:scale(.985)}.ds-btn-caution:focus-visible{outline:3px solid #24262d;outline-offset:3px}"
+    },
+    {
+      "name": "Choice Bubble",
+      "kind": "input",
+      "refersTo": "choice-bubble",
+      "description": "A radio button filled in pencil.",
+      "html": "<label class=\"ds-choice\" dir=\"rtl\"><input type=\"radio\" checked>أقل من 500 KB</label>",
+      "css": ".ds-choice{display:inline-grid;justify-items:center;gap:6px;font:700 15px/1.55 Almarai,sans-serif;color:#24262d;cursor:pointer}.ds-choice input{appearance:none;width:28px;height:28px;margin:0;border:2px solid #0b7048;border-radius:50%;background:#fff}.ds-choice input:checked{background:#33353d;border-color:#33353d}.ds-choice input:hover{background:#d3e2da}.ds-choice input:focus-visible{outline:3px solid #24262d;outline-offset:3px}"
+    },
+    {
+      "name": "Quantity Grid",
+      "kind": "custom",
+      "refersTo": "choice-bubble-checked",
+      "description": "Signature. One hundred bubbles, one percent each.",
+      "html": "<div class=\"ds-grid\" dir=\"rtl\"><i class=\"ds-on\"></i><i class=\"ds-on\"></i><i class=\"ds-on\"></i><i class=\"ds-on\"></i><i class=\"ds-on\"></i><i class=\"ds-on\"></i><i class=\"ds-on\"></i><i class=\"ds-on\"></i><i class=\"ds-on\"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>",
+      "css": ".ds-grid{display:grid;grid-template-columns:repeat(20,14px);gap:4px 3px}.ds-grid i{height:14px;border-radius:50%;border:1px solid #d3e2da}.ds-grid .ds-on{background:#33353d;border-color:#33353d}"
+    },
+    {
+      "name": "File Name",
+      "kind": "custom",
+      "refersTo": "extension-box",
+      "description": "Extension first, then the name.",
+      "html": "<span class=\"ds-file\" dir=\"rtl\"><bdi dir=\"ltr\">jpg</bdi><span>واجب_الإحصاء</span></span>",
+      "css": ".ds-file{display:inline-flex;gap:8px;font:400 15px/1.55 Almarai,sans-serif;color:#24262d}.ds-file bdi{background:#dcf3e6;color:#0b7048;font-weight:700;font-size:14px;padding:0 6px;min-width:40px;text-align:center}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Answer Sheet",
+    "overview": "Every student in our audience has filled in a machine-read answer sheet: one green printing ink on white, black timing marks down the edge, and round bubbles filled in with a pencil. The site borrows that sheet's order. A tool is a short form with numbered questions, a choice is a bubble, and the result is drawn in the same bubbles.\n\nThe idea does real work. One hundred bubbles stand for the whole file, and compressing it erases them. Everything around that idea stays quiet, because people use these tools in a hurry, on a phone, minutes before a deadline.\n\nThe site name is not final, so nothing depends on it. The marks, the rules and the bubbles are the identity.",
+    "keyCharacteristics": [
+      "One printing ink (green) on white, and one pencil (graphite) for what the student or the tool filled in.",
+      "Black timing marks down the reading edge of every page.",
+      "Ruled sections with square step numbers. No cards, no shadows.",
+      "Bubbles for answers and real quantities, and for nothing else.",
+      "Arabic first: right to left, taller lines, natural letter shapes."
+    ],
+    "rules": [
+      {
+        "name": "The Two Hands Rule",
+        "body": "Green is what the sheet printed. Graphite is what somebody filled in. Never fill a bubble in green.",
+        "section": "colors"
+      },
+      {
+        "name": "The Words Too Rule",
+        "body": "Color and bubbles never carry a message alone. The same fact always stands in text beside them.",
+        "section": "colors"
+      },
+      {
+        "name": "The Natural Digits Rule",
+        "body": "Sizes and scores use `figure`, with natural digit widths. Equal-width digits look loose in Alexandria. Never use letter-spacing to fix digits, because it breaks Arabic letters.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tail Room Rule",
+        "body": "Large headings use `heading`, which adds 0.28em below. The tail of \"في\" hangs low and must not touch the next line.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do use the quantity grid only for a real quantity, and say the same thing in words.",
+      "Do design the Arabic page first, then check the English one.",
+      "Do keep one figure on a screen: the size after, the score, or the percent done.",
+      "Do say what happened to the original file after every result and error.",
+      "Do put the way back first when an action lowers quality."
+    ],
+    "donts": [
+      "Don't use letter-spacing, fake bold or italics on Arabic.",
+      "Don't use bubbles for step numbers, bullets or decoration. The file order in PDF merge is the one exception, because the student sets that order.",
+      "Don't add cards, shadows, gradients, icon tiles or pill badges.",
+      "Don't add a second accent color. Brown, amber and red have fixed meanings.",
+      "Don't cut a file name at its end. The end tells versions apart.",
+      "Don't let a placeholder number or sample file reach production."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "56ce73ffc6786c7290eaf0866f86ee58d7b00642a7639ae89ecbd3455db535d6"
+  }
+}

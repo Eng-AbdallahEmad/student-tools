@@ -38,3 +38,8 @@ test("bubbles above the limit stay between one and three rows", () => {
   expect(excessBubbles(50.01 * MB, 50 * MB)).toBe(1);
   expect(excessBubbles(1400 * MB, 50 * MB)).toBe(60);
 });
+
+test("an empty file never produces NaN", () => {
+  const share = resultBubbles({ original: 0, result: 0, target: 500 * KB });
+  expect(Object.values(share)).not.toContain(NaN);
+});

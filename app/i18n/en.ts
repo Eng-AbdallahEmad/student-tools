@@ -14,7 +14,7 @@ export const en: Messages = {
     title: "What is wrong with the file?",
     intro:
       "Free tools for university students that run directly on this device, with no sign-up and no upload.",
-    letters: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+    letters: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"],
     studyHeading: "Study tools",
     soon: "Soon",
     privacyHeading: "Where do the files go?",

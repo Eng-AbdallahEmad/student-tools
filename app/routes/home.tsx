@@ -137,10 +137,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <p className="desk:text-lead">{t.home.intro}</p>
           <a
             href="#study"
-            className="inline-flex min-h-11 items-center gap-1.5 font-bold text-line underline underline-offset-6 hover:decoration-2"
+            className="inline-block py-2 font-bold text-line underline underline-offset-6 hover:decoration-2"
           >
             {t.home.studyHeading}
-            <Icon name="arrowDown" small />
+            <span className="ms-1.5 inline-block align-middle">
+              <Icon name="arrowDown" small />
+            </span>
           </a>
         </div>
       </div>

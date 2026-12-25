@@ -26,6 +26,7 @@ export function shortenStem(stem: string, max: number): string {
   const start: string[] = [];
   const end: string[] = [];
   let length = 1;
+  let cut = false;
 
   while (
     words.length > 0 &&
@@ -35,13 +36,21 @@ export function shortenStem(stem: string, max: number): string {
     length += size(word);
     end.unshift(word);
   }
+  if (end.length === 0) {
+    const last = split(words.pop() ?? "");
+    const tail = last.splice(-Math.floor(max * 0.3));
+    length += tail.length;
+    end.push(tail.join(""));
+    words.push(last.join(""));
+    cut = true;
+  }
   while (words.length > 0 && length + size(words[0]) <= max) {
     const word = words.shift() ?? "";
     length += size(word);
     start.push(word);
   }
 
-  // One endless word has to be cut somewhere.
+  // One endless word has to be cut somewhere, but it keeps its end too.
   if (start.length === 0) {
     start.push(
       split(words[0])
@@ -49,15 +58,22 @@ export function shortenStem(stem: string, max: number): string {
         .join(""),
     );
   }
-  return `${start.join("")}…${end.length > 0 ? ` ${end.join("")}` : ""}`;
+  return `${start.join("")}…${cut ? "" : " "}${end.join("")}`;
 }
 
 /**
  * Splits a name into runs. A short Latin or digit run must not wrap inside:
- * in a mixed name, a break there changes the order the reader sees.
+ * in a mixed name, a break there changes the order the reader sees. A date or a
+ * range also needs its own direction, or "14-12-2026" reads as "2026-12-14".
  */
-export function nameRuns(name: string): { text: string; keep: boolean }[] {
-  return (name.match(/[A-Za-z0-9][A-Za-z0-9_-]*|[^A-Za-z0-9]+/g) ?? []).map(
-    (text) => ({ text, keep: /^[A-Za-z0-9]/.test(text) && text.length <= 18 }),
-  );
+export function nameRuns(
+  name: string,
+): { text: string; keep: boolean; ltr: boolean }[] {
+  const runs =
+    name.match(/[A-Za-z0-9]+(?:[_-]+[A-Za-z0-9]+)*|[^A-Za-z0-9]+/g) ?? [];
+  return runs.map((text) => ({
+    text,
+    keep: /^[A-Za-z0-9]/.test(text) && text.length <= 18,
+    ltr: /^\d+(?:-\d+)+$/.test(text),
+  }));
 }

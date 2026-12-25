@@ -3,10 +3,18 @@ import { Fragment } from "react";
 import { nameRuns, shortenStem, splitExtension } from "./split-file-name";
 
 function Name({ text }: { text: string }) {
-  return nameRuns(text).map(({ text: run, keep }, index) => (
+  return nameRuns(text).map(({ text: run, keep, ltr }, index) => (
     <Fragment key={index}>
       {index > 0 && <wbr />}
-      {keep ? <span className="whitespace-nowrap">{run}</span> : run}
+      {ltr ? (
+        <bdi dir="ltr" className="whitespace-nowrap">
+          {run}
+        </bdi>
+      ) : keep ? (
+        <span className="whitespace-nowrap">{run}</span>
+      ) : (
+        run
+      )}
     </Fragment>
   ));
 }

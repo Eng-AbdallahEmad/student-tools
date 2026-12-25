@@ -29,22 +29,46 @@ export interface ImageFile {
 
 type FilesHandler = (files: File[]) => void;
 
-function Size({ bytes }: { bytes: number }) {
-  return <bdi dir="ltr">{formatBytes(bytes)}</bdi>;
+function Size({
+  bytes,
+  comparedWith,
+  mayWrap,
+}: {
+  bytes: number;
+  comparedWith?: number[];
+  /** Lets the unit move to a second line when the text is very large. */
+  mayWrap?: boolean;
+}) {
+  const text = formatBytes(bytes, comparedWith);
+  return (
+    <bdi dir="ltr" className={mayWrap ? "whitespace-normal" : undefined}>
+      {mayWrap ? text.replace("\u00a0", " ") : text}
+    </bdi>
+  );
 }
 
 function Caption({ children }: { children: ReactNode }) {
   return <p className="text-note text-ink-quiet desk:text-small">{children}</p>;
 }
 
-function FileLine({ file, danger }: { file: ImageFile; danger?: boolean }) {
+function FileLine({
+  file,
+  limitBytes,
+}: {
+  file: ImageFile;
+  /** Set when the file is above it. */
+  limitBytes?: number;
+}) {
   return (
     <div className="flex justify-between gap-3">
       <FileName name={file.name} />
       <span
-        className={`shrink-0 text-small font-bold desk:text-body ${danger ? "text-danger" : ""}`}
+        className={`shrink-0 text-small font-bold desk:text-body ${limitBytes ? "text-danger" : ""}`}
       >
-        <Size bytes={file.bytes} />
+        <Size
+          bytes={file.bytes}
+          comparedWith={limitBytes ? [limitBytes] : undefined}
+        />
       </span>
     </div>
   );
@@ -75,13 +99,15 @@ function BeforeAfter({
   t,
   original,
   result,
+  target,
 }: {
   t: CompressText;
   original: number;
   result: number;
+  target: number;
 }) {
   return (
-    <dl className="flex flex-wrap items-end gap-x-6 desk:gap-x-12">
+    <dl className="flex flex-wrap items-baseline-last gap-x-6 desk:gap-x-12">
       <div>
         <dt className="text-note text-ink-quiet">{t.before}</dt>
         <dd className="figure text-title desk:text-head">
@@ -91,7 +117,7 @@ function BeforeAfter({
       <div>
         <dt className="text-note text-ink-quiet">{t.after}</dt>
         <dd className="figure text-figure desk:text-figure-lg">
-          <Size bytes={result} />
+          <Size bytes={result} comparedWith={[target, original]} mayWrap />
         </dd>
       </div>
     </dl>
@@ -118,7 +144,7 @@ export function EmptyPanel({
           </FileButton>
         </DropArea>
         <p className="flex gap-2 text-note desk:hidden">
-          <span className="mt-0.5 text-line">
+          <span className="-ms-1 mt-0.5 text-line">
             <Icon name="device" small />
           </span>
           {privacy}
@@ -182,6 +208,7 @@ export function WorkingPanel({
   onCancel?: () => void;
 }) {
   const t = compressText[locale];
+  const done = Math.min(100, Math.max(0, Math.floor(percent)));
   return (
     <StatusSection tone="working" title={t.working}>
       <FileLine file={file} />
@@ -190,13 +217,13 @@ export function WorkingPanel({
         aria-label={t.working}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-valuetext={t.progress(percent)}
+        aria-valuenow={done}
+        aria-valuetext={t.progress(done)}
       >
-        <QuantityGrid filled={percent} />
+        <QuantityGrid filled={done} />
       </div>
       <p className="figure text-figure desk:text-figure-lg">
-        <bdi dir="ltr">{percent}%</bdi>
+        <bdi dir="ltr">{done}%</bdi>
       </p>
       <Caption>{t.keepOpen}</Caption>
       <Actions>
@@ -233,9 +260,16 @@ export function DonePanel({
   return (
     <StatusSection tone="success" title={t.done}>
       <FileName name={file.name} />
-      <BeforeAfter t={t} original={file.bytes} result={resultBytes} />
+      <BeforeAfter
+        t={t}
+        original={file.bytes}
+        result={resultBytes}
+        target={targetBytes}
+      />
       <p className="flex items-center gap-2 font-bold text-success desk:text-lead">
-        <Icon name="check" />
+        <span className="-ms-1">
+          <Icon name="check" />
+        </span>
         {t.met(formatBytes(targetBytes))}
       </p>
       <QuantityGrid filled={share.left} erasing />
@@ -270,7 +304,12 @@ export function TargetMissedPanel({
   return (
     <StatusSection tone="warning" title={t.missed}>
       <FileName name={file.name} />
-      <BeforeAfter t={t} original={file.bytes} result={resultBytes} />
+      <BeforeAfter
+        t={t}
+        original={file.bytes}
+        result={resultBytes}
+        target={targetBytes}
+      />
       <p className="font-bold text-warning desk:text-lead">
         {t.wanted(formatBytes(targetBytes))}
       </p>
@@ -282,7 +321,7 @@ export function TargetMissedPanel({
       <Caption>{t.missedWhy(share)}</Caption>
       <Actions>
         <Button icon="download" onClick={onDownload}>
-          {t.downloadSize(formatBytes(resultBytes))}
+          {t.downloadSize(formatBytes(resultBytes, [targetBytes, file.bytes]))}
         </Button>
         <Button variant="caution" onClick={onGoSmaller}>
           {t.goSmaller}
@@ -368,7 +407,7 @@ export function TooLargePanel({
   const t = compressText[locale];
   return (
     <StatusSection tone="danger" title={t.tooLarge}>
-      <FileLine file={file} danger />
+      <FileLine file={file} limitBytes={limitBytes} />
       <QuantityGrid
         filled={100}
         excess={excessBubbles(file.bytes, limitBytes)}

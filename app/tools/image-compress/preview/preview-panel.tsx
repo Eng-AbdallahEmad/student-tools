@@ -43,6 +43,7 @@ const hard = {
     name: "Lab 3 (نهائي) - قياس الجهد v2.1 [copy] (1).webp",
     bytes: 48 * MB,
   },
+  dated: { name: "واجب 14-12-2026 نهائي.jpg", bytes: 1023.7 * KB },
   emoji: { name: "🎓 حفل التخرج ❤️.png", bytes: 1.4 * 1024 * MB },
 };
 
@@ -130,7 +131,17 @@ export function PreviewPanel({
             file={hard.longArabic}
             targetBytes={200 * KB}
           />
-          <WorkingPanel locale={locale} file={hard.oneLongWord} percent={1} />
+          <WorkingPanel
+            locale={locale}
+            file={hard.oneLongWord}
+            percent={100 / 3}
+          />
+          <DonePanel
+            locale={locale}
+            file={hard.dated}
+            resultBytes={499.8 * KB}
+            targetBytes={500 * KB}
+          />
           <DonePanel
             locale={locale}
             file={hard.noExtension}

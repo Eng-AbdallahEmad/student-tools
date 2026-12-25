@@ -135,3 +135,40 @@ test("the drop area answers a drag, and a near miss keeps the page", async ({
   );
   expect(opened).toBe(false);
 });
+
+for (const locale of locales) {
+  test(`${locale} size labels never touch at 200% text`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(previewUrl + toolPath(locale, "image-compress"));
+    const touching = await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+      const boxes = [
+        ...document.querySelectorAll("label:has([type=radio]) span"),
+      ].map((label) => {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        return range.getBoundingClientRect();
+      });
+      return boxes.some((a, index) =>
+        boxes
+          .slice(index + 1)
+          .some(
+            (b) =>
+              Math.min(a.right, b.right) - Math.max(a.left, b.left) > -6 &&
+              Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0,
+          ),
+      );
+    });
+    expect(touching).toBe(false);
+  });
+}
+
+test("a date in an Arabic file name reads in its own order", async ({
+  page,
+}) => {
+  await page.goto(previewUrl + previewPath("ar", "worst-case"));
+  await expect(
+    page.locator('bdi[dir="ltr"]', { hasText: "14-12-2026" }),
+  ).toBeVisible();
+});

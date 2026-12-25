@@ -5,7 +5,10 @@ export interface Choice {
   label: ReactNode;
 }
 
-/** Radio buttons drawn as answer bubbles. A chosen bubble is filled in pencil. */
+/**
+ * Radio buttons drawn as answer bubbles. A chosen bubble is filled in pencil.
+ * Up to four stand in one row, and in two rows when the text is large.
+ */
 export function ChoiceBubbles({
   name,
   choices,
@@ -18,7 +21,7 @@ export function ChoiceBubbles({
   onChange?: (value: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-4 px-1 py-2 desk:max-w-160 desk:px-7 desk:py-3.5">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] px-1 py-2 desk:max-w-160 desk:px-7 desk:py-3.5">
       {choices.map(({ value, label }) => (
         <label
           key={value}

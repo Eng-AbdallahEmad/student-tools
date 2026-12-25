@@ -29,7 +29,7 @@ export function ToolPage({
           <h1 className="heading text-head desk:text-head-lg">{text.name}</h1>
           <p className="desk:text-lead">{text.description}</p>
           <p className="mt-4 hidden gap-2 text-small desk:flex">
-            <span className="mt-0.5 text-line">
+            <span className="-ms-1 mt-0.5 text-line">
               <Icon name="device" small />
             </span>
             {text.privacy ?? t.tool.privacy}
@@ -44,7 +44,7 @@ export function ToolPage({
             <h2 className="heading text-title desk:text-title-lg">
               {t.tool.stepsHeading}
             </h2>
-            <ol role="list" className="grid gap-2">
+            <ol role="list" className="mt-1 grid gap-2">
               {text.steps.map((step, index) => (
                 <li key={step} className="flex gap-2.5">
                   <StepNumber>{index + 1}</StepNumber>

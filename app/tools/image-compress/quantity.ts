@@ -1,5 +1,6 @@
 /** Bubbles are whole percents, but a file is never shown as nothing at all. */
 function percent(part: number, whole: number): number {
+  if (whole <= 0) return 100;
   return Math.min(100, Math.max(1, Math.round((part / whole) * 100)));
 }
 

@@ -33,14 +33,27 @@ test("a long name keeps whole words from its start and end", () => {
 });
 
 test("one endless word is still shortened, without splitting an emoji", () => {
-  expect(shortenStem("a".repeat(80), 20)).toBe(`${"a".repeat(19)}…`);
-  expect(shortenStem("👩‍🎓".repeat(30), 10)).toBe(`${"👩‍🎓".repeat(9)}…`);
+  const long = `Start${"x".repeat(70)}Final7`;
+  const short = shortenStem(long, 20);
+  expect(short).toHaveLength(20);
+  expect(short).toMatch(/^Start.*….*Final7$/);
+  expect(shortenStem("👩‍🎓".repeat(30), 10)).toBe(
+    `${"👩‍🎓".repeat(6)}…${"👩‍🎓".repeat(3)}`,
+  );
 });
 
 test("short Latin runs in a mixed name do not wrap", () => {
   expect(nameRuns("صورة IMG_2026")).toEqual([
-    { text: "صورة ", keep: false },
-    { text: "IMG_2026", keep: true },
+    { text: "صورة ", keep: false, ltr: false },
+    { text: "IMG_2026", keep: true, ltr: false },
   ]);
   expect(nameRuns("a".repeat(40))[0].keep).toBe(false);
+});
+
+test("a date keeps its own direction, without the separator after it", () => {
+  expect(nameRuns("واجب 14-12-2026_نهائي")).toEqual([
+    { text: "واجب ", keep: false, ltr: false },
+    { text: "14-12-2026", keep: true, ltr: true },
+    { text: "_نهائي", keep: false, ltr: false },
+  ]);
 });

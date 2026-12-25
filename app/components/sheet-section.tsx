@@ -64,19 +64,27 @@ export function NumberedChoices({
 
 export type Tone = "working" | "success" | "warning" | "danger";
 
+// inset: cancels the empty space inside the icon, so it starts on the edge.
 const tones: Record<
   Tone,
-  { icon: IconName | null; bar: string; edge: string }
+  { icon: IconName | null; inset?: string; bar: string; edge: string }
 > = {
   working: { icon: null, bar: "bg-tint", edge: "border-line" },
-  success: { icon: "check", bar: "bg-tint", edge: "border-line" },
+  success: {
+    icon: "check",
+    inset: "-ms-1",
+    bar: "bg-tint",
+    edge: "border-line",
+  },
   warning: {
     icon: "warning",
+    inset: "-ms-0.5",
     bar: "bg-warning-tint text-warning",
     edge: "border-warning",
   },
   danger: {
     icon: "warning",
+    inset: "-ms-0.5",
     bar: "bg-danger text-ground",
     edge: "border-danger",
   },
@@ -104,7 +112,7 @@ export function StatusSection({
     >
       <h2 id={id} className={`${bar} ${look.bar}`}>
         {look.icon && (
-          <span className="mt-0.5 desk:mt-1">
+          <span className={`mt-0.5 desk:mt-1 ${look.inset}`}>
             <Icon name={look.icon} />
           </span>
         )}

@@ -97,7 +97,7 @@ test("each image gets its own result", async () => {
     png("done.png", 1000),
     png("small.png", 300),
     new File(["not an image"], "text.jpg"),
-    png("huge.png", 1000, { width: 6001, height: 4000 }),
+    png("huge.png", 1000, { width: 6126, height: 4000 }),
     png("missed.png", 5000),
     png("same.png", 600),
   ];

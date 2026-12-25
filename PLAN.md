@@ -145,7 +145,7 @@ Playwright test: choose a fixture, download the result, check that it is smaller
 
 **You check:** on a cheap Android phone, compress 5 camera photos to under 500 KB each.
 
-**Decided:** quality goes down to 75% first, then the dimensions get smaller (order B). An image can have at most 24 MP and 25 MB. These two limits are a cautious choice, not a measured one.
+**Decided:** quality goes down to 75% first, then the dimensions get smaller (order B). An image can have at most 24.5 MP and 25 MB. The half is for iPhones, whose 24 MP photos have 24.47. These two limits are a cautious choice, not a measured one.
 
 ## 04 Image crop, resize, convert
 

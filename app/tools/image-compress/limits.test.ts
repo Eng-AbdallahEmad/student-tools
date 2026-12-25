@@ -18,14 +18,16 @@ test("the tool cannot go live before its limits are set", () => {
 
 test("an image is refused only when it is over a limit", () => {
   expect(overLimit(25_000_000, image(6000, 4000))).toBeNull();
+  // A 24 MP photo from an iPhone.
+  expect(overLimit(1000, image(5712, 4284))).toBeNull();
   expect(overLimit(25_000_001, image(100, 100))).toEqual({
     by: "bytes",
     limit: 25_000_000,
   });
-  expect(overLimit(1000, image(6001, 4000))).toEqual({
+  expect(overLimit(1000, image(6126, 4000))).toEqual({
     by: "pixels",
-    limit: 24_000_000,
-    width: 6001,
+    limit: 24_500_000,
+    width: 6126,
     height: 4000,
   });
   // A file that cannot be read has its own message.

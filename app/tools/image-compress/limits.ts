@@ -4,8 +4,9 @@ import type { FileCheck } from "../shared/image-info";
  * The largest image this tool opens. Pixels matter most: an open image takes
  * about 4 bytes of memory for each pixel, whatever the size of its file.
  * Both numbers are a cautious choice, not a measurement on real phones.
+ * The half is for iPhones: their "24 MP" photos are 5712×4284, or 24.47 MP.
  */
-export const maxPixels = 24_000_000;
+export const maxPixels = 24_500_000;
 export const maxInputBytes = 25_000_000;
 
 /**

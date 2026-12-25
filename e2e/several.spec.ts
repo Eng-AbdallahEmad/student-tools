@@ -70,7 +70,7 @@ test("10 large images, one at a time, and the page stays alive", async ({
 }, testInfo) => {
   test.setTimeout(120_000);
   await open(page);
-  // 24 MP each, the largest that the tool accepts, with noise like a real photo.
+  // 24 MP each, close to the limit of the tool, with noise like a real photo.
   const large = await page.evaluate(async () => {
     const canvas = new OffscreenCanvas(6000, 4000);
     const context = canvas.getContext("2d")!;

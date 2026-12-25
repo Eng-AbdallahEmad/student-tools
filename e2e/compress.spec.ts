@@ -376,3 +376,59 @@ for (const state of ["empty", "chosen", "other size", "quality"]) {
     expect(box!.y + box!.height).toBeLessThanOrEqual(660);
   });
 }
+
+for (const locale of ["ar", "en"] as const) {
+  for (const name of [
+    "واجب_الإحصاء_صفحة_1_IMG_20261214.jpg",
+    "مشروع_التخرج_لوحة_المخطط_العام_بعد_تعديلات_الدكتور_final_v7.jpeg",
+    "WhatsAppBusinessDocumentScannerProfessionalExport20261214093512.png",
+    "المستنداتالجامعيةالنهائيةللفصلالدراسيالثاني.webp",
+  ]) {
+    test(`${locale}: ${name} takes one line in "Other size"`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 660 });
+      await open(page, previewUrl + toolPath(locale, "image-compress"));
+      await input(page).setInputFiles({
+        name,
+        mimeType: "image/jpeg",
+        buffer: readFileSync(fixture("photo.jpg")),
+      });
+      await page
+        .getByRole("radio", { name: locale === "ar" ? "حجم آخر" : "Other size" })
+        .check();
+      for (const by of ["size", "quality"]) {
+        if (by === "quality") {
+          await button(
+            page,
+            locale === "ar" ? "تحديد الجودة" : "Set a quality",
+          ).click();
+        }
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const main = await button(
+          page,
+          locale === "ar" ? "ضغط الصورة" : "Compress image",
+        ).boundingBox();
+        expect(main!.y + main!.height).toBeLessThanOrEqual(660);
+      }
+
+      const [stem, extension] = name.split(".");
+      const box = page.getByText(extension, { exact: true });
+      await expect(box).toBeInViewport({ ratio: 1 });
+      const shown = page.locator("main [aria-hidden=true][dir=auto]");
+      const line = await shown.boundingBox();
+      expect(line!.height).toBeLessThan(30);
+      // The end tells versions apart, so nothing of it may be cut.
+      const end = shown.locator("> span").last();
+      const text = (await end.innerText()).replaceAll("\u200d", "");
+      expect(text.length).toBeGreaterThanOrEqual(4);
+      expect(stem.endsWith(text)).toBe(true);
+      expect(
+        await end.evaluate((span) => span.scrollWidth - span.clientWidth),
+      ).toBeLessThanOrEqual(0);
+      await expect(page.locator("bdi.sr-only", { hasText: stem })).toHaveCount(
+        1,
+      );
+    });
+  }
+}

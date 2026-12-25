@@ -16,6 +16,13 @@ export const previewStates = [
   "too-many-pixels",
   "damaged",
   "stopped",
+  "several-chosen",
+  "several-working",
+  "several-done",
+  "several-mixed",
+  "several-cancelled",
+  "several-refused",
+  "several-worst-case",
   // Names and sizes that real files have and good-looking samples do not.
   "worst-case",
 ] as const;

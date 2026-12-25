@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@react-router/node": "^8.5.5",
+    "client-zip": "^2.6.0",
     "isbot": "^5.1.36",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -1,11 +1,33 @@
 import { expect, test } from "vitest";
 
-import { maxInputBytes, maxPixels } from "./limits";
+import type { FileCheck } from "../shared/image-info";
+import { maxInputBytes, maxPixels, overLimit } from "./limits";
 import { imageCompress } from "./meta";
 
-test("the tool cannot go live before its limits are tested and set", () => {
+const image = (width: number, height: number): FileCheck => ({
+  ok: true,
+  info: { type: "jpg", width, height, mayBeTransparent: false },
+});
+
+test("the tool cannot go live before its limits are set", () => {
   if (imageCompress.status === "live") {
     expect(maxInputBytes).toBeGreaterThan(0);
     expect(maxPixels).toBeGreaterThan(0);
   }
+});
+
+test("an image is refused only when it is over a limit", () => {
+  expect(overLimit(25_000_000, image(6000, 4000))).toBeNull();
+  expect(overLimit(25_000_001, image(100, 100))).toEqual({
+    by: "bytes",
+    limit: 25_000_000,
+  });
+  expect(overLimit(1000, image(6001, 4000))).toEqual({
+    by: "pixels",
+    limit: 24_000_000,
+    width: 6001,
+    height: 4000,
+  });
+  // A file that cannot be read has its own message.
+  expect(overLimit(1000, { ok: false, problem: "damaged" })).toBeNull();
 });

@@ -12,6 +12,14 @@ function bubblesAr(count: number): string {
   return count <= 10 ? `${count} دوائر` : `${count} دائرة`;
 }
 
+/** After a preposition or a noun: "ضغط صورتين", "ضغط 5 صور", "ضغط 12 صورة". */
+function imagesAr(count: number): string {
+  if (count === 1) return "صورة واحدة";
+  if (count === 2) return "صورتين";
+  const lastTwo = count % 100;
+  return `${count} ${lastTwo >= 3 && lastTwo <= 10 ? "صور" : "صورة"}`;
+}
+
 /** What happened, why, and what helps. */
 interface ProblemText {
   title: string;
@@ -138,7 +146,7 @@ const ar = {
   dimensionsAre: (width: number, height: number, megapixels: string) =>
     `أبعاد الصورة ${pixels(width, height)}، أي ${ltr(megapixels)} ميجابكسل.`,
   megapixels: (count: string) => `${ltr(count)} ميجابكسل`,
-  limitIs: "حد هذه الأداة على هذا الجهاز",
+  limitIs: "حد هذه الأداة",
   notCollege: "هذا حد الأداة، وليس حد موقع الكلية.",
   firstFix: "الحل الأول:",
   reduceFirst:
@@ -147,9 +155,69 @@ const ar = {
   notCompressed: "لم تُضغط الصورة، والملف الأصلي لم يتغيّر.",
   tryAgain: "المحاولة من جديد",
   problems: problemsAr,
+
+  // Several images.
+  compressSeveral: (count: number) => `ضغط ${imagesAr(count)}`,
+  changeSeveral: "تغيير الصور",
+  inTotal: (count: number, size: string) =>
+    `عدد الصور ${count}، وحجمها معًا ${ltr(size)}`,
+  forEach: "الحجم المطلوب لكل صورة على حدة.",
+  refused: (count: number) =>
+    count === 1
+      ? "صورة واحدة لا يمكن ضغطها. السبب في القائمة."
+      : `عدد الصور التي لا يمكن ضغطها: ${count}. السبب في القائمة.`,
+  otherImages: "اختيار صور أخرى",
+  workingSeveral: "جارٍ ضغط الصور",
+  imageOf: (position: number, total: number) =>
+    `الصورة ${position} من ${total}`,
+  cancelKeeps: "عند الإلغاء تبقى الصور الجاهزة.",
+  allReady: (count: number) => {
+    if (count === 2) return "الصورتان جاهزتان";
+    return `الصور جاهزة، وعددها ${count}`;
+  },
+  readyOf: (ready: number, total: number) =>
+    `الصور الجاهزة: ${ready} من ${total}`,
+  noneReady: "لم تُضغط أي صورة",
+  allUnder: "كل الصور أقل من الحجم المطلوب بالفعل",
+  noneSmaller: "لم تصبح أي صورة أصغر",
+  noneToDownload: "لا يوجد ملف للتنزيل. يمكن استخدام الملفات الأصلية كما هي.",
+  eachMet: (size: string) => `كل صورة جاهزة أقل من ${ltr(size)}`,
+  someOver: (count: number, size: string) =>
+    count === 1
+      ? `صورة واحدة لم تصل إلى أقل من ${ltr(size)}`
+      : `عدد الصور التي لم تصل إلى أقل من ${ltr(size)}: ${count}`,
+  leftSeveral: ({ left, smallerBy, underOne }: ResultShare) => {
+    if (underOne) {
+      return `بقي أقل من ${ltr("1%")} من حجم الصور، وتمثله دائرة واحدة.`;
+    }
+    if (smallerBy === 0) return `الصور أصغر بأقل من ${ltr("1%")}.`;
+    return `بقيت ${bubblesAr(left)} من 100: الصور أصغر بنسبة ${ltr(`${smallerBy}%`)}.`;
+  },
+  downloadZip: (count: number) => `تنزيل ${imagesAr(count)} في ملف ZIP`,
+  makingZip: "جارٍ تجهيز ملف ZIP",
+  zipFailed: "تعذّر تجهيز ملف ZIP. يمكن تنزيل كل صورة من القائمة.",
+  zipHasOriginals: "يضم ملف ZIP أيضًا الصور التي بقيت كما هي.",
+  compressRest: (count: number) =>
+    count === 1 ? "ضغط الصورة الباقية" : `ضغط الصور الباقية (${count})`,
+  anotherSeveral: "ضغط صور أخرى",
+  unchangedSeveral: "الملفات الأصلية لم تتغيّر.",
+  rowWaiting: "في الانتظار",
+  rowWorking: "جارٍ الضغط",
+  rowNotDone: "لم تُضغط",
+  rowFrom: (size: string) => `من ${ltr(size)}`,
+  rowTo: (size: string) => `إلى ${ltr(size)}`,
+  rowOver: "فوق الحجم المطلوب. قد يفيد ضغط هذه الصورة وحدها بوضوح أقل.",
+  rowUnder: "أقل من الحجم المطلوب بالفعل، لذلك بقيت كما هي.",
+  rowNotSmaller: "لم تصبح أصغر، لذلك بقيت كما هي.",
+  rowDimensions: (now: [number, number]) => `الأبعاد الآن ${pixels(...now)}.`,
+  rowDownload: "تنزيل",
+  rowDownloadName: (name: string) => `تنزيل ${name}`,
 };
 
 export type CompressText = typeof ar;
+
+const imagesEn = (count: number) =>
+  count === 1 ? "1 image" : `${count} images`;
 
 const bubblesEn = (count: number) =>
   count === 1 ? "1 bubble" : `${count} bubbles`;
@@ -273,7 +341,7 @@ const en: CompressText = {
   dimensionsAre: (width, height, megapixels) =>
     `The image is ${width}×${height}, which is ${megapixels} megapixels.`,
   megapixels: (count) => `${count} megapixels`,
-  limitIs: "The limit of this tool on this device is",
+  limitIs: "The limit of this tool is",
   notCollege: "This is the tool's limit, not the college's.",
   firstFix: "First fix:",
   reduceFirst:
@@ -283,6 +351,54 @@ const en: CompressText = {
     "The image was not compressed, and the original has not changed.",
   tryAgain: "Try again",
   problems: problemsEn,
+
+  compressSeveral: (count) => `Compress ${imagesEn(count)}`,
+  changeSeveral: "Change images",
+  inTotal: (count, size) => `${imagesEn(count)}, ${size} in total`,
+  forEach: "The target size is for each image.",
+  refused: (count) =>
+    `${imagesEn(count)} cannot be compressed. The reason is in the list.`,
+  otherImages: "Choose other images",
+  workingSeveral: "Compressing the images",
+  imageOf: (position, total) => `Image ${position} of ${total}`,
+  cancelKeeps: "If you cancel, the finished images stay.",
+  allReady: (count) => `${imagesEn(count)} are ready`,
+  readyOf: (ready, total) => `Images ready: ${ready} of ${total}`,
+  noneReady: "No image was compressed",
+  allUnder: "All images are already under the target size",
+  noneSmaller: "No image got smaller",
+  noneToDownload:
+    "There is nothing to download. You can use the original files as they are.",
+  eachMet: (size) => `Every finished image is under ${size}`,
+  someOver: (count, size) => `${imagesEn(count)} did not get under ${size}`,
+  leftSeveral: ({ left, smallerBy, underOne }) => {
+    if (underOne) {
+      return "Less than 1% of the size is left, shown as one bubble.";
+    }
+    if (smallerBy === 0) return "The images are less than 1% smaller.";
+    return `${left} of 100 bubbles left: the images are ${smallerBy}% smaller.`;
+  },
+  downloadZip: (count) => `Download ${imagesEn(count)} as a ZIP`,
+  makingZip: "Preparing the ZIP file",
+  zipFailed:
+    "The ZIP file could not be made. You can download each image from the list.",
+  zipHasOriginals: "The ZIP also has the images that were kept as they are.",
+  compressRest: (count) =>
+    count === 1 ? "Compress the remaining image" : `Compress the remaining ${count}`,
+  anotherSeveral: "Compress other images",
+  unchangedSeveral: "The original files have not changed.",
+  rowWaiting: "Waiting",
+  rowWorking: "Compressing",
+  rowNotDone: "Not compressed",
+  rowFrom: (size) => `From ${size}`,
+  rowTo: (size) => `to ${size}`,
+  rowOver:
+    "Over the target. Compressing this image on its own, with less clarity, may help.",
+  rowUnder: "Already under the target size, so it was kept as it is.",
+  rowNotSmaller: "It did not get smaller, so it was kept as it is.",
+  rowDimensions: (now) => `The dimensions are now ${now.join("×")}.`,
+  rowDownload: "Download",
+  rowDownloadName: (name) => `Download ${name}`,
 };
 
 export const compressText: Localized<CompressText> = { ar, en };

@@ -43,6 +43,10 @@ export default function ToolPreview() {
             "too-many-pixels",
             "damaged",
             "stopped",
+            "several-working",
+            "several-mixed",
+            "several-refused",
+            "several-worst-case",
             "worst-case",
           ].includes(state)
         }

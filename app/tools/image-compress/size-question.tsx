@@ -1,12 +1,14 @@
-import { useId, type Ref } from "react";
+import { useId, useRef, useState, type Ref } from "react";
 
 import { ChoiceBubbles } from "../../components/choice-bubbles";
 import { NumberedChoices } from "../../components/sheet-section";
 import { formatSizes } from "../../site/format-bytes";
 import {
+  goalOf,
   kilobyteRange,
   percentRange,
   targetSizes,
+  type Goal,
   type SizeAnswer,
 } from "./goal";
 import type { CompressText } from "./text";
@@ -14,6 +16,22 @@ import type { CompressText } from "./text";
 export interface AnswerProps {
   answer: SizeAnswer;
   onAnswer?: (answer: SizeAnswer) => void;
+}
+
+/** Starts the work, or asks for the number that is still missing. */
+export function useStart(answer: SizeAnswer, onStart?: (goal: Goal) => void) {
+  const goal = goalOf(answer);
+  const [asked, setAsked] = useState(false);
+  const numberRef = useRef<HTMLInputElement>(null);
+  const start = () => {
+    if (goal) {
+      onStart?.(goal);
+    } else {
+      setAsked(true);
+      numberRef.current?.focus();
+    }
+  };
+  return { goal, start, numberMissing: asked && goal === null, numberRef };
 }
 
 const switchButton =

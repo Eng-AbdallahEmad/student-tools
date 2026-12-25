@@ -8,7 +8,7 @@ import {
 
 import { Icon, type IconName } from "./icon";
 
-type Variant = "primary" | "secondary" | "caution";
+type Variant = "primary" | "secondary" | "caution" | "row";
 
 const shape =
   "flex items-center justify-center gap-2.5 rounded-full text-center font-bold cursor-pointer " +
@@ -23,6 +23,8 @@ const variants: Record<Variant, string> = {
   // For actions with a cost the student has to accept, never the main action.
   caution:
     "min-h-12 px-5 py-2 border-2 border-warning bg-ground text-warning hover:bg-warning-tint desk:min-h-14 desk:px-7",
+  // Repeated in every row of a list, so it has no outline until it is used.
+  row: "min-h-11 px-3 border-2 border-transparent text-line hover:bg-tint",
 };
 
 interface Look {
@@ -43,7 +45,7 @@ export function Button({
       {...props}
       className={`${shape} ${variants[variant]}`}
     >
-      {icon && <Icon name={icon} />}
+      {icon && <Icon name={icon} small={variant === "row"} />}
       <span className="min-w-0">{children}</span>
     </button>
   );

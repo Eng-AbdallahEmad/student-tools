@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import { Actions, Button, FileButton } from "../../components/button";
 import { DropArea } from "../../components/drop-area";
@@ -9,100 +9,25 @@ import { NumberedSection, StatusSection } from "../../components/sheet-section";
 import type { Locale } from "../../i18n/locales";
 import { formatBytes, formatSizes } from "../../site/format-bytes";
 import { excessBubbles, resultBubbles, targetBubbles } from "./quantity";
-import { goalOf, targetSizes, type Goal } from "./goal";
-import { SizeQuestion, type AnswerProps } from "./size-question";
+import { targetSizes, type Goal } from "./goal";
+import type { Changes } from "./image";
+import type { OverLimit } from "./limits";
+import {
+  accept,
+  BeforeAfter,
+  Caption,
+  ChangeNotes,
+  FileLine,
+  megapixels,
+  Size,
+  type FilesHandler,
+  type ImageFile,
+} from "./parts";
+import { SizeQuestion, useStart, type AnswerProps } from "./size-question";
 import { compressText, type CompressText, type Problem } from "./text";
 
 // One panel for each state of the tool. They only show what they are given:
 // image-compress.tsx does the work and decides which panel is on screen.
-
-const accept = "image/jpeg,image/png,image/webp";
-
-export interface ImageFile {
-  name: string;
-  bytes: number;
-}
-
-type FilesHandler = (files: File[]) => void;
-
-/** A formatted size. Sizes on one screen come from one formatSizes call. */
-function Size({ text, mayWrap }: { text: string; mayWrap?: boolean }) {
-  // The unit moves to a second line when the text is very large.
-  return (
-    <bdi dir="ltr" className={mayWrap ? "whitespace-normal" : undefined}>
-      {mayWrap ? text.replace("\u00a0", " ") : text}
-    </bdi>
-  );
-}
-
-function Caption({ children }: { children: ReactNode }) {
-  return <p className="text-note text-ink-quiet desk:text-small">{children}</p>;
-}
-
-function FileLine({
-  name,
-  size,
-  tooLarge,
-}: {
-  name: string;
-  size: string;
-  tooLarge?: boolean;
-}) {
-  return (
-    <div className="flex justify-between gap-3">
-      <FileName name={name} />
-      <span
-        className={`shrink-0 text-small font-bold desk:text-body ${tooLarge ? "text-danger" : ""}`}
-      >
-        <Size text={size} />
-      </span>
-    </div>
-  );
-}
-
-/** Changes that the student did not ask for by name. */
-export interface Changes {
-  type?: { from: string; to: string };
-  dimensions?: { now: [number, number]; before: [number, number] };
-}
-
-function ChangeNotes({ t, changes }: { t: CompressText; changes?: Changes }) {
-  if (!changes?.type && !changes?.dimensions) return null;
-  const { type, dimensions } = changes;
-  return (
-    <p>
-      {type && t.newType(type.from, type.to)}{" "}
-      {dimensions && t.newDimensions(dimensions.now, dimensions.before)}
-    </p>
-  );
-}
-
-function BeforeAfter({
-  t,
-  original,
-  result,
-}: {
-  t: CompressText;
-  original: string;
-  result: string;
-}) {
-  return (
-    <dl className="flex flex-wrap items-baseline-last gap-x-6 desk:gap-x-12">
-      <div>
-        <dt className="text-note text-ink-quiet">{t.before}</dt>
-        <dd className="figure text-title desk:text-head">
-          <Size text={original} />
-        </dd>
-      </div>
-      <div>
-        <dt className="text-note text-ink-quiet">{t.after}</dt>
-        <dd className="figure text-figure desk:text-figure-lg">
-          <Size text={result} mayWrap />
-        </dd>
-      </div>
-    </dl>
-  );
-}
 
 export function EmptyPanel({
   locale,
@@ -121,7 +46,7 @@ export function EmptyPanel({
       <SizeQuestion t={t} answer={answer} onAnswer={onAnswer} />
       <NumberedSection number={2} title={t.images}>
         <DropArea label={t.drop} onFiles={onFiles}>
-          <FileButton icon="image" accept={accept} onFiles={onFiles}>
+          <FileButton icon="image" accept={accept} multiple onFiles={onFiles}>
             {t.choose}
           </FileButton>
         </DropArea>
@@ -151,17 +76,7 @@ export function ChosenPanel({
 } & AnswerProps) {
   const t = compressText[locale];
   const [fileSize, ...sizeTexts] = formatSizes([file.bytes, ...targetSizes]);
-  const goal = goalOf(answer);
-  const [asked, setAsked] = useState(false);
-  const number = useRef<HTMLInputElement>(null);
-  const start = () => {
-    if (goal) {
-      onStart?.(goal);
-    } else {
-      setAsked(true);
-      number.current?.focus();
-    }
-  };
+  const { goal, start, numberMissing, numberRef } = useStart(answer, onStart);
   return (
     <>
       <SizeQuestion
@@ -169,11 +84,11 @@ export function ChosenPanel({
         sizeTexts={sizeTexts}
         answer={answer}
         onAnswer={onAnswer}
-        numberMissing={asked && goal === null}
-        numberRef={number}
+        numberMissing={numberMissing}
+        numberRef={numberRef}
       />
       <NumberedSection number={2} title={t.image}>
-        <FileLine name={file.name} size={fileSize} />
+        <FileLine name={file.name} size={fileSize} oneLine />
         <QuantityGrid filled={100} />
         <Caption>
           {goal?.by === "quality" ? t.qualityNote : t.eachBubble}{" "}
@@ -187,6 +102,7 @@ export function ChosenPanel({
           <FileButton
             variant="secondary"
             accept={accept}
+            multiple
             onFiles={onFiles}
           >
             {t.change}
@@ -492,27 +408,15 @@ export function LowerClarityPanel({
   );
 }
 
-/** The limit that a file is over. */
-export type OverLimit =
-  | { by: "bytes"; limit: number }
-  | { by: "pixels"; limit: number; width: number; height: number };
-
-/** Rounded away from each other, so they never look equal. */
-const megapixels = (pixels: number, round: (value: number) => number) =>
-  String(round(pixels / 100_000) / 10);
-
 export function TooLargePanel({
   locale,
   file,
   over,
-  limitNote,
   onFiles,
 }: {
   locale: Locale;
   file: ImageFile;
   over: OverLimit;
-  /** Shown after the limit. Only the preview build passes one. */
-  limitNote?: string;
   onFiles?: FilesHandler;
 }) {
   const t = compressText[locale];
@@ -537,19 +441,12 @@ export function TooLargePanel({
       )}
       <p>
         {t.limitIs}{" "}
-        <strong
-          className={
-            limitNote
-              ? "inline-block border-2 border-dashed border-ink-quiet px-1.5 leading-normal"
-              : ""
-          }
-        >
+        <strong>
           {byBytes ? (
             <Size text={limitSize} />
           ) : (
             t.megapixels(megapixels(over.limit, Math.floor))
           )}
-          {limitNote && ` (${limitNote})`}
         </strong>
         . {t.notCollege}
       </p>
@@ -557,7 +454,7 @@ export function TooLargePanel({
         <strong>{t.firstFix}</strong> {t.reduceFirst}
       </p>
       <Actions>
-        <FileButton icon="image" accept={accept} onFiles={onFiles}>
+        <FileButton icon="image" accept={accept} multiple onFiles={onFiles}>
           {t.chooseOther}
         </FileButton>
       </Actions>
@@ -593,6 +490,7 @@ export function ProblemPanel({
           variant={onTryAgain ? "secondary" : "primary"}
           icon="image"
           accept={accept}
+          multiple
           onFiles={onFiles}
         >
           {t.chooseOther}

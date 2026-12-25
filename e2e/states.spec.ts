@@ -52,6 +52,46 @@ for (const path of paths) {
   });
 }
 
+for (const locale of locales) {
+  for (const state of [
+    "several-chosen",
+    "several-refused",
+    "several-working",
+    "several-done",
+    "several-mixed",
+    "several-cancelled",
+  ] as const) {
+    test(`${locale} ${state} has its button on the first screen`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 660 });
+      await page.goto(previewUrl + previewPath(locale, state));
+      await page.evaluate(() => document.fonts.ready);
+      const box = await page
+        .locator("main button:has(span)")
+        .first()
+        .boundingBox();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(660);
+    });
+  }
+}
+
+test("names that differ only in the middle are shown in full", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 660 });
+  await page.goto(previewUrl + previewPath("ar", "several-worst-case"));
+  const list = page.getByRole("list", { name: "الصور" }).first();
+  for (const part of ["قياس_الجهد", "قياس_التيار"]) {
+    await expect(
+      list.getByRole("listitem").filter({ hasText: part }).first(),
+    ).toBeVisible();
+    await expect(
+      list.locator("bdi:not(.sr-only):visible", { hasText: part }),
+    ).toHaveCount(1);
+  }
+});
+
 test("the size choice works with the keyboard", async ({ page }) => {
   await page.goto(previewUrl + toolPath("ar", "image-compress"));
   const choices = page.getByRole("radio");

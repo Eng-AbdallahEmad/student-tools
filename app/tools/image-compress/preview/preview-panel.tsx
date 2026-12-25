@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Locale, Localized } from "../../../i18n/locales";
+import type { Locale } from "../../../i18n/locales";
 import { toolPath } from "../../../site/paths";
 import {
   ChosenPanel,
@@ -12,6 +12,15 @@ import {
   TooLargePanel,
   WorkingPanel,
 } from "../panels";
+import {
+  SeveralChosenPanel,
+  SeveralDonePanel,
+  SeveralWorkingPanel,
+} from "../several-panels";
+import type { BatchItem, ItemState } from "../batch";
+import type { Changes } from "../image";
+import { maxInputBytes, maxPixels } from "../limits";
+import type { ImageFile } from "../parts";
 import sampleClear from "./sample-clear.jpg";
 import sampleLower from "./sample-lower.jpg";
 import { firstAnswer, type Goal, type SizeAnswer } from "../goal";
@@ -52,12 +61,139 @@ const hard = {
   emoji: { name: "🎓 حفل التخرج ❤️.png", bytes: 1.4 * 1000 * MB },
 };
 
-const untested: Localized<string> = {
-  ar: "رقم مؤقت",
-  en: "not tested yet",
+const under500: Goal = { by: "size", bytes: 500 * KB };
+
+const waiting: ItemState = { name: "waiting" };
+const ready = (
+  bytes: number,
+  {
+    missed = false,
+    changes = {},
+  }: { missed?: boolean; changes?: Changes } = {},
+): ItemState => ({
+  name: missed ? "missed" : "done",
+  version: {
+    bytes,
+    type: "jpg",
+    width: 2268,
+    height: 3024,
+    original: { width: 3024, height: 4032 },
+    blob: new Blob(),
+    changes,
+  },
+});
+const smaller: Changes = {
+  dimensions: { now: [2268, 3024], before: [3024, 4032] },
 };
 
-const under500: Goal = { by: "size", bytes: 500 * KB };
+const batch = (...rows: [file: ImageFile, state: ItemState][]): BatchItem[] =>
+  rows.map(([shown, state], id) => ({
+    id,
+    shown,
+    state,
+    file: new File([], shown.name),
+    check: Promise.resolve({ ok: false, problem: "empty" }),
+  }));
+
+const page = (number: number, megabytes: number) => ({
+  name: `واجب_الإحصاء_صفحة_${number}.jpg`,
+  bytes: megabytes * MB,
+});
+const pages = [page(1, 4.8), page(2, 5.1), page(3, 4.6), page(4, 5.3)];
+const chat = {
+  name: "Screenshot_20261214-093512_WhatsApp.png",
+  bytes: 1.9 * MB,
+};
+const damaged: ItemState = { name: "problem", problem: "damaged" };
+
+/** Seven images with every kind of row. */
+const mixed = batch(
+  [pages[0], ready(463 * KB, { changes: smaller })],
+  [chat, ready(388 * KB, { changes: { type: { from: "PNG", to: "JPG" } } })],
+  [page(3, 4.6), damaged],
+  [
+    { name: "شعار_الكلية.png", bytes: 212 * KB },
+    { name: "kept", under: true },
+  ],
+  [plan, ready(612 * KB, { missed: true })],
+  [
+    { name: "صورة_السبورة.webp", bytes: 640 * KB },
+    { name: "kept", under: false },
+  ],
+  [
+    { name: "IMG_20261214_panorama.jpg", bytes: 18.2 * MB },
+    {
+      name: "too-large",
+      over: { by: "pixels", limit: maxPixels, width: 12000, height: 4000 },
+    },
+  ],
+);
+
+const lab = (part: string) => ({
+  name: `تقرير_المعمل_الأسبوع_الثالث_تجربة_${part}_النسخة_النهائية_بعد_المراجعة.jpg`,
+  bytes: 3.1 * MB,
+});
+/** Names and states that are hard to fit, or that look the same. */
+const hardBatch = batch(
+  [hard.longArabic, ready(48 * KB)],
+  [
+    hard.oneLongWord,
+    ready(1.2 * MB, {
+      missed: true,
+      changes: { ...smaller, type: { from: "PNG", to: "JPG" } },
+    }),
+  ],
+  [lab("قياس_الجهد"), ready(499.8 * KB)],
+  [lab("قياس_التيار"), ready(499.8 * KB)],
+  [{ name: "a.jpg", bytes: 999.7 * KB }, ready(999.2 * KB)],
+  [{ name: "صورة", bytes: 24.6 * MB }, ready(96 * KB)],
+  [
+    hard.mixed,
+    { name: "too-large", over: { by: "bytes", limit: maxInputBytes } },
+  ],
+  [hard.dated, damaged],
+  [hard.emoji, { name: "problem", problem: "wrong-type" }],
+  [{ ...hard.dated, name: "2026-12-14 (1).jpg" }, waiting],
+);
+
+const several = {
+  chosen: batch(
+    ...pages.map((file): [ImageFile, ItemState] => [file, waiting]),
+    [chat, waiting],
+  ),
+  working: batch(
+    [pages[0], ready(463 * KB, { changes: smaller })],
+    [pages[1], ready(471 * KB, { changes: smaller })],
+    [pages[2], { name: "working" }],
+    [pages[3], waiting],
+    [chat, waiting],
+  ),
+  done: batch(
+    [pages[0], ready(463 * KB, { changes: smaller })],
+    [pages[1], ready(471 * KB, { changes: smaller })],
+    [pages[2], ready(458 * KB, { changes: smaller })],
+    [pages[3], ready(466 * KB, { changes: smaller })],
+    [chat, ready(388 * KB, { changes: { type: { from: "PNG", to: "JPG" } } })],
+  ),
+  cancelled: batch(
+    [pages[0], ready(463 * KB, { changes: smaller })],
+    [pages[1], ready(471 * KB, { changes: smaller })],
+    [pages[2], waiting],
+    [pages[3], waiting],
+    [chat, waiting],
+  ),
+  refused: batch(
+    [pages[0], waiting],
+    [
+      { name: "ملخص المحاضرة.pdf", bytes: 1.1 * MB },
+      { name: "problem", problem: "wrong-type" },
+    ],
+    [
+      page(3, 26.2),
+      { name: "too-large", over: { by: "bytes", limit: maxInputBytes } },
+    ],
+  ),
+};
 
 function answerFor(state: PreviewState): SizeAnswer {
   switch (state) {
@@ -164,8 +300,7 @@ export function PreviewPanel({
         <TooLargePanel
           locale={locale}
           file={scan}
-          over={{ by: "bytes", limit: 50 * MB }}
-          limitNote={untested[locale]}
+          over={{ by: "bytes", limit: maxInputBytes }}
           onFiles={go("chosen")}
         />
       );
@@ -173,9 +308,13 @@ export function PreviewPanel({
       return (
         <TooLargePanel
           locale={locale}
-          file={{ ...photo, bytes: 30.4 * MB }}
-          over={{ by: "pixels", limit: 50e6, width: 12000, height: 9000 }}
-          limitNote={untested[locale]}
+          file={{ ...photo, bytes: 18.2 * MB }}
+          over={{
+            by: "pixels",
+            limit: maxPixels,
+            width: 12000,
+            height: 4000,
+          }}
           onFiles={go("chosen")}
         />
       );
@@ -197,6 +336,83 @@ export function PreviewPanel({
           onTryAgain={go("working")}
           onFiles={go("chosen")}
         />
+      );
+    case "several-chosen":
+    case "several-refused":
+      return (
+        <SeveralChosenPanel
+          locale={locale}
+          items={state === "several-chosen" ? several.chosen : several.refused}
+          answer={answer}
+          onAnswer={setAnswer}
+          onStart={go("several-working")}
+          onFiles={go("several-chosen")}
+        />
+      );
+    case "several-working":
+      return (
+        <SeveralWorkingPanel
+          locale={locale}
+          items={several.working}
+          goal={under500}
+          progress={{ share: 0.52, position: 3, total: 5 }}
+          onCancel={go("several-cancelled")}
+        />
+      );
+    case "several-done":
+    case "several-mixed":
+    case "several-cancelled":
+      return (
+        <SeveralDonePanel
+          locale={locale}
+          items={
+            {
+              "several-done": several.done,
+              "several-mixed": mixed,
+              "several-cancelled": several.cancelled,
+            }[state]
+          }
+          goal={under500}
+          onDownloadAll={() => Promise.resolve()}
+          onRest={go("several-working")}
+          onAnother={restart}
+        />
+      );
+    case "several-worst-case":
+      return (
+        <>
+          <SeveralDonePanel
+            locale={locale}
+            items={hardBatch}
+            goal={{ by: "size", bytes: 1 * MB }}
+            onDownloadAll={() => Promise.reject(new Error("sample"))}
+          />
+          <SeveralWorkingPanel
+            locale={locale}
+            items={hardBatch.map((item) => ({ ...item, state: waiting }))}
+            goal={under500}
+            progress={{ share: 0.004, position: 1, total: 128 }}
+          />
+          <SeveralDonePanel
+            locale={locale}
+            items={several.chosen}
+            goal={under500}
+            stopped="load"
+          />
+          <SeveralDonePanel
+            locale={locale}
+            items={batch([pages[0], ready(463 * KB)], [pages[1], damaged])}
+            goal={under500}
+          />
+          <SeveralDonePanel
+            locale={locale}
+            items={batch(
+              [chat, { name: "kept", under: true }],
+              [chat, { name: "kept", under: true }],
+            )}
+            goal={under500}
+          />
+        </>
       );
     case "worst-case":
       return (
@@ -233,8 +449,7 @@ export function PreviewPanel({
           <TooLargePanel
             locale={locale}
             file={hard.emoji}
-            over={{ by: "bytes", limit: 50 * MB }}
-            limitNote={untested[locale]}
+            over={{ by: "bytes", limit: maxInputBytes }}
           />
         </>
       );

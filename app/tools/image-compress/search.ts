@@ -9,7 +9,8 @@ export interface Clarity {
    * Quality that is kept while the dimensions get smaller. Only an image that
    * is still too large at the smallest dimensions goes below it. This one
    * number decides the order: "larger at lower quality" is a low value,
-   * "smaller at higher quality" a high one.
+   * "smaller at higher quality" a high one. 0.75 stands between them and was
+   * chosen by the owner of the site.
    */
   firstQuality: number;
   lowestQuality: number;

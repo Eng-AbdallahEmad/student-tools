@@ -17,15 +17,15 @@ export function StepNumber({ children }: { children: number }) {
 }
 
 /**
- * One numbered question of the sheet. The number is the order in which the
- * student fills it in, so use it only for real steps.
+ * One question of the sheet. The number is the order in which the student fills
+ * it in, so use it only for real steps, and leave it out when there is one.
  */
 export function NumberedSection({
   number,
   title,
   children,
 }: {
-  number: number;
+  number?: number;
   title: string;
   children: ReactNode;
 }) {
@@ -33,7 +33,7 @@ export function NumberedSection({
   return (
     <section aria-labelledby={id} className="border-t-2 border-line">
       <h2 id={id} tabIndex={-1} className={`${bar} bg-tint`}>
-        <StepNumber>{number}</StepNumber>
+        {number !== undefined && <StepNumber>{number}</StepNumber>}
         {title}
       </h2>
       <div className={body}>{children}</div>

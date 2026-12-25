@@ -7,9 +7,8 @@ export const pdfMergeSplit: Tool = {
   status: "planned",
   text: {
     ar: {
-      name: "دمج ملفات PDF وتقسيمها",
-      description:
-        "جمع عدة ملفات في ملف PDF واحد، أو استخراج الصفحات المطلوبة فقط، بأي ترتيب.",
+      name: "دمج PDF وتقسيمه",
+      description: "جمع الملفات في ملف واحد، أو اختيار صفحات منها.",
       problem: "المطلوب ملف PDF واحد",
       faq: [
         {
@@ -24,8 +23,7 @@ export const pdfMergeSplit: Tool = {
     },
     en: {
       name: "Merge and split PDF",
-      description:
-        "Join several files into one PDF, or take out only the pages you need, in any order.",
+      description: "Join files into one, or take out the pages you need.",
       problem: "One PDF file is required",
       faq: [
         {

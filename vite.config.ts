@@ -21,8 +21,9 @@ export default defineConfig(({ command }) => {
     // Development only. Packages that load later with import("…"), or an open
     // page gets "504 (Outdated Optimize Dep)" for them. Not libheif-js: it has
     // to stay a separate, unmodified file (see app/tools/shared/open-photo.ts).
+    // pdf-lib is on the list because Vite does not look into workers either.
     optimizeDeps: {
-      include: ["client-zip"],
+      include: ["client-zip", "pdf-lib"],
     },
   };
 });

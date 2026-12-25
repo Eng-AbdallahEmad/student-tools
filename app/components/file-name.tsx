@@ -7,17 +7,20 @@ import {
   splitForLine,
 } from "./split-file-name";
 
+/** Moves to the next line as one piece, and breaks only if it fills a line. */
+const together = "inline-block max-w-full";
+
 function Name({ text, oneLine }: { text: string; oneLine?: boolean }) {
   return nameRuns(text).map(({ text: run, keep, ltr }, index) => (
     <Fragment key={index}>
       {/* Breaks a line even where the rest of the text may not wrap. */}
       {index > 0 && !oneLine && <wbr />}
       {ltr ? (
-        <bdi dir="ltr" className="whitespace-nowrap">
+        <bdi dir="ltr" className={oneLine ? "whitespace-nowrap" : together}>
           {run}
         </bdi>
       ) : keep ? (
-        <span className="whitespace-nowrap">{run}</span>
+        <span className={oneLine ? "whitespace-nowrap" : together}>{run}</span>
       ) : oneLine ? (
         run
       ) : (

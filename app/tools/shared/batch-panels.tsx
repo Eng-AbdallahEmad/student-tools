@@ -1,7 +1,7 @@
 import { memo, useRef, useState, type ReactNode } from "react";
 
 import { Actions, Button, FileButton } from "../../components/button";
-import { FileName, phoneStem } from "../../components/file-name";
+import { FileName } from "../../components/file-name";
 import {
   NumberedSection,
   StatusSection,
@@ -28,6 +28,7 @@ import {
   type FilesHandler,
 } from "./image-parts";
 import type { ImageText } from "./image-text";
+import { lookAlikes } from "./look-alikes";
 
 // The panels for several images. The main button always stands above the list,
 // because the list has no end.
@@ -178,13 +179,7 @@ export function ImageRows<Goal, Done extends Finished>({
   items,
   ...props
 }: RowsProps<Goal, Done>) {
-  // A phone leaves out the middle of a long name. Two names that look equal
-  // after that are shown in full.
-  const names = new Map<string, Set<string>>();
-  for (const { shown } of items) {
-    const short = phoneStem(shown.name);
-    names.set(short, (names.get(short) ?? new Set()).add(shown.name));
-  }
+  const alike = lookAlikes(items.map(({ shown }) => shown.name));
   return (
     <ul
       role="list"
@@ -196,7 +191,7 @@ export function ImageRows<Goal, Done extends Finished>({
           key={item.id}
           {...props}
           item={item}
-          wholeName={(names.get(phoneStem(item.shown.name))?.size ?? 0) > 1}
+          wholeName={alike.has(item.shown.name)}
         />
       ))}
     </ul>

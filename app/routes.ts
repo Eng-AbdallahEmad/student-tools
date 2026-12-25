@@ -3,7 +3,13 @@ import { index, route, type RouteConfig } from "@react-router/dev/routes";
 import { includePlannedTools, toolsWithPage } from "./tools/registry";
 
 /** The tools that are built, live or not. */
-const built = ["image-compress", "image-resize", "image-convert", "image-crop"];
+const built = [
+  "image-compress",
+  "image-resize",
+  "image-convert",
+  "image-crop",
+  "pdf-merge-split",
+];
 
 export default [
   index("routes/entry.tsx"),

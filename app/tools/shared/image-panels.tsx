@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Actions, Button, FileButton } from "../../components/button";
 import { DropArea } from "../../components/drop-area";
-import { Icon } from "../../components/icon";
+import { Icon, type IconName } from "../../components/icon";
 import { QuantityGrid } from "../../components/quantity-grid";
 import { StatusSection } from "../../components/sheet-section";
 import { formatBytes, formatSizes } from "../../site/format-bytes";
@@ -44,14 +44,16 @@ export function FirstChoice({
   label = t.choose,
   drop = t.drop,
   privacy,
+  icon = "image",
   accept = usualTypes,
   multiple = true,
   onFiles,
 }: {
-  t: ImageText;
+  t: Pick<ImageText, "choose" | "drop">;
   label?: string;
   drop?: string;
   privacy: string;
+  icon?: IconName;
   accept?: string;
   multiple?: boolean;
   onFiles?: FilesHandler;
@@ -60,7 +62,7 @@ export function FirstChoice({
     <>
       <DropArea label={drop} onFiles={onFiles}>
         <FileButton
-          icon="image"
+          icon={icon}
           accept={accept}
           multiple={multiple}
           onFiles={onFiles}
@@ -84,14 +86,22 @@ export function ProgressFigure({
   label,
   position,
   percent,
+  noGrid,
 }: {
-  t: ImageText;
+  t: Pick<ImageText, "progress">;
   label: string;
   /** Which image of several it is. */
   position?: string;
   percent: number;
+  /** For work that is not about the size of a file. */
+  noGrid?: boolean;
 }) {
   const done = Math.min(100, Math.max(0, Math.floor(percent)));
+  const figure = (
+    <p className="figure text-figure desk:text-figure-lg">
+      <bdi dir="ltr">{done}%</bdi>
+    </p>
+  );
   return (
     <>
       <div
@@ -102,11 +112,9 @@ export function ProgressFigure({
         aria-valuenow={done}
         aria-valuetext={`${position ? `${position}. ` : ""}${t.progress(done)}`}
       >
-        <QuantityGrid filled={done} />
+        {noGrid ? figure : <QuantityGrid filled={done} />}
       </div>
-      <p className="figure text-figure desk:text-figure-lg">
-        <bdi dir="ltr">{done}%</bdi>
-      </p>
+      {!noGrid && figure}
     </>
   );
 }

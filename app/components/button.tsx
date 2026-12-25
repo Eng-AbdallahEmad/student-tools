@@ -55,19 +55,21 @@ export function Button({
 export function IconButton({
   icon,
   label,
-  onClick,
+  ...props
 }: {
   icon: IconName;
   label: string;
-  onClick: () => void;
-}) {
+} & Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  "className" | "aria-label" | "title"
+>) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
-      onClick={onClick}
-      className={`${shape} size-11 border-2 border-transparent text-line hover:bg-tint`}
+      {...props}
+      className={`${shape} size-11 shrink-0 border-2 border-transparent text-line hover:bg-tint disabled:cursor-default disabled:text-ink-quiet disabled:opacity-60 disabled:hover:bg-transparent`}
     >
       <Icon name={icon} />
     </button>

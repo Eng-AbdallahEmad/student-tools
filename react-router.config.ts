@@ -1,7 +1,24 @@
+import { rename, rm } from "node:fs/promises";
+import { join } from "node:path";
+
 import type { Config } from "@react-router/dev/config";
 
+import { publicPaths } from "./app/site/public-paths";
+import { toolsWithPage } from "./app/tools/registry";
+
 export default {
-  // Config options...
-  // Server-side render by default, to enable SPA mode set this to `false`
-  ssr: true,
+  ssr: false,
+  // The test-only preview build must never overwrite the real one.
+  buildDirectory:
+    process.env.INCLUDE_PLANNED_TOOLS === "true" ? "build-preview" : "build",
+  prerender: ["/", "/404", ...publicPaths(toolsWithPage)],
+
+  async buildEnd({ reactRouterConfig }) {
+    const client = join(reactRouterConfig.buildDirectory, "client");
+    // Static hosts look for /404.html and serve it with status 404.
+    await rename(join(client, "404", "index.html"), join(client, "404.html"));
+    await rm(join(client, "404"), { recursive: true });
+    // Without this file, no host can answer an unknown URL with status 200.
+    await rm(join(client, "__spa-fallback.html"));
+  },
 } satisfies Config;

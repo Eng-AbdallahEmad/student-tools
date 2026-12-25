@@ -1,3 +1,16 @@
-import { type RouteConfig, index } from "@react-router/dev/routes";
+import { index, route, type RouteConfig } from "@react-router/dev/routes";
 
-export default [index("routes/home.tsx")] satisfies RouteConfig;
+import { toolsWithPage } from "./tools/registry";
+
+export default [
+  index("routes/entry.tsx"),
+  route("404", "routes/not-found.tsx"),
+  route(":locale", "routes/locale.tsx", [
+    index("routes/home.tsx"),
+    // With ssr: false, the build rejects a loader on a route that no
+    // prerendered page uses. That is the case until the first tool is live.
+    ...(toolsWithPage.length > 0
+      ? [route("tools/:slug", "routes/tool.tsx")]
+      : []),
+  ]),
+] satisfies RouteConfig;

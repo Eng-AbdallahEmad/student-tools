@@ -1,7 +1,17 @@
 .DS_Store
 .env
+.env.*
 /node_modules/
 
 # React Router
 /.react-router/
 /build/
+/build-preview/
+
+# Playwright
+/test-results/
+/playwright-report/
+
+# Local settings of Claude Code and Impeccable
+/.claude/settings.local.json
+/.impeccable/config.local.json

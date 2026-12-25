@@ -18,7 +18,7 @@ export const imageCrop: Tool = {
       faq: [
         {
           question: "ما النسب الجاهزة؟",
-          answer: `المربع لصورة الحساب، و${ltr("4:3")}، و${ltr("3:4")}، و${ltr("16:9")}، ومقاس الصورة الشخصية ${ltr("4×6")}. ويمكن القص بحرية دون نسبة محددة.`,
+          answer: `المربع لصورة الحساب، و${ltr("4:3")}، و${ltr("16:9")}، ومقاس الصورة الشخصية ${ltr("4×6")}. يبدّل زر واحد بين الطول والعرض. ويمكن القص بحرية دون نسبة محددة.`,
         },
         {
           question: "هل يمكن تدوير الصورة قبل قصها؟",
@@ -40,7 +40,7 @@ export const imageCrop: Tool = {
         {
           question: "Which ratios are ready to use?",
           answer:
-            "A square for profile photos, 4:3, 3:4, 16:9 and the 4×6 ID photo. You can also crop freely without a fixed ratio.",
+            "A square for profile photos, 4:3, 16:9 and the 4×6 ID photo. One button switches between upright and wide. You can also crop freely without a fixed ratio.",
         },
         {
           question: "Can I rotate the image before cropping?",

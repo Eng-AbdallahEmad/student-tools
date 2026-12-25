@@ -21,6 +21,7 @@ import { accept, Caption } from "../shared/image-parts";
 import {
   cornerPoint,
   corners,
+  directionOf,
   firstView,
   isWholeImage,
   largestFrame,
@@ -28,9 +29,10 @@ import {
   moveFrame,
   placeView,
   ratioNames,
-  ratios,
+  ratioOf,
   reveal,
   scaleOf,
+  switchFrame,
   turnedSize,
   turnFrame,
   wholeFrame,
@@ -39,6 +41,7 @@ import {
   type Frame,
   type Point,
   type RatioName,
+  type Shape,
   type Size,
   type Turns,
   type View,
@@ -46,17 +49,20 @@ import {
 import type { CropText } from "./text";
 
 /** What the student set, in pixels of the image. It survives the result. */
-export interface Cut {
-  ratio: RatioName;
+export interface Cut extends Shape {
   turns: Turns;
   /** Null until the editor knows how much of the image it can show. */
   frame: Frame | null;
 }
 
-export const firstCut: Cut = { ratio: "free", turns: 0, frame: null };
+export const firstCut: Cut = {
+  ratio: "free",
+  switched: false,
+  turns: 0,
+  frame: null,
+};
 
-interface Editing {
-  ratio: RatioName;
+interface Editing extends Shape {
   turns: Turns;
   frame: Frame;
   view: View;
@@ -94,7 +100,7 @@ function dragged(
       ? moveFrame(now.frame, to, image)
       : moveCorner(drag.from, drag.grip, to, {
           image,
-          ratio: ratios[now.ratio],
+          ratio: ratioOf(now),
           smallest: smallestOnScreen / scale,
         });
   return { ...now, frame };
@@ -184,10 +190,10 @@ export function CropEditor({
     if (state) {
       setState({ ...state, view: placeView(state.view, stage, image) });
     } else {
-      const ratio = ratios[cut.ratio];
-      const first = firstView(stage, image, ratio);
+      const first = firstView(stage, image, ratioOf(cut));
       setState({
         ratio: cut.ratio,
+        switched: cut.switched,
         turns,
         view: first.view,
         frame: cut.frame ?? first.frame,
@@ -355,7 +361,7 @@ export function CropEditor({
       const frame = corner
         ? moveCorner(now.frame, corner, to, {
             image: size,
-            ratio: ratios[now.ratio],
+            ratio: ratioOf(now),
             smallest: smallestOnScreen / scale,
           })
         : moveFrame(now.frame, to, size);
@@ -388,7 +394,7 @@ export function CropEditor({
     change((now, room, size) => {
       const turns = ((now.turns + 1) % 4) as Turns;
       const next = turnedSize(original, turns);
-      const frame = turnFrame(now.frame, size, ratios[now.ratio]);
+      const frame = turnFrame(now.frame, size, ratioOf(now));
       const { view } = firstView(room, next, null);
       const centre = {
         x: frame.x + frame.width / 2,
@@ -401,11 +407,33 @@ export function CropEditor({
   const chooseRatio = (ratio: RatioName) => {
     setAsked(false);
     change((now, room, size) => {
-      if (ratio === "free") return { ...now, ratio };
-      const first = firstView(room, size, ratios[ratio]);
+      const shape = { ratio, switched: false };
+      const value = ratioOf(shape);
+      if (value === null) return { ...now, ...shape };
+      const first = firstView(room, size, value);
       const frame =
-        first.view.zoom > 1 ? first.frame : largestFrame(size, ratios[ratio]);
-      return { ...now, ratio, view: first.view, frame };
+        first.view.zoom > 1 ? first.frame : largestFrame(size, value);
+      return { ...now, ...shape, view: first.view, frame };
+    });
+  };
+
+  const switchDirection = () => {
+    setAsked(false);
+    change((now, room, size) => {
+      const shape = { ratio: now.ratio, switched: !now.switched };
+      const value = ratioOf(shape);
+      if (value === null) return now;
+      const frame = switchFrame(now.frame, value, size);
+      const centre = {
+        x: frame.x + frame.width / 2,
+        y: frame.y + frame.height / 2,
+      };
+      return {
+        ...now,
+        ...shape,
+        frame,
+        view: reveal(now.view, centre, room, size),
+      };
     });
   };
 
@@ -415,12 +443,21 @@ export function CropEditor({
       setAsked(true);
       return;
     }
-    onCrop({ ratio: state.ratio, turns: state.turns, frame: whole });
+    const { ratio, switched, turns } = state;
+    onCrop({ ratio, switched, turns, frame: whole });
   };
 
-  const ratio = state?.ratio ?? cut.ratio;
+  const { ratio, switched } = state ?? cut;
+  const direction = directionOf({ ratio, switched });
+  const opposite = direction === "wide" ? "upright" : "wide";
   const note =
-    ratio === "square" ? t.squareNote : ratio === "4x6" ? t.cardNote : t.hint;
+    ratio === "square"
+      ? t.squareNote
+      : ratio === "4x6" && direction === "upright"
+        ? t.cardNote
+        : direction
+          ? t.isNow[direction]
+          : t.hint;
 
   return (
     <NumberedSection number={2} title={t.part}>
@@ -476,16 +513,29 @@ export function CropEditor({
           onChange={(value) => chooseRatio(value as RatioName)}
           choices={ratioNames.map((name) => ({
             value: name,
-            label: t.ratios[name],
+            label: t.ratioName({
+              ratio: name,
+              switched: name === ratio && switched,
+            }),
           }))}
         />
-        {asked ? (
-          <p role="alert" className="text-note font-bold text-warning">
-            {t.nothing}
-          </p>
-        ) : (
-          <Caption>{note}</Caption>
-        )}
+        {/* As high as its button, so the page below never jumps. */}
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+          {asked ? (
+            <p role="alert" className="text-note font-bold text-warning">
+              {t.nothing}
+            </p>
+          ) : (
+            <Caption>{note}</Caption>
+          )}
+          {direction && (
+            <span className="-me-3">
+              <Button variant="row" icon="switch" onClick={switchDirection}>
+                {t.switchTo[opposite]}
+              </Button>
+            </span>
+          )}
+        </div>
       </fieldset>
       <Actions>
         <Button onClick={crop}>{t.run}</Button>

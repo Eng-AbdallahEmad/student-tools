@@ -278,13 +278,16 @@ The image lies on the section tint. The frame is a double line, white and ink, s
 - **Keyboard:** the frame and each corner are buttons that the arrow keys move, and Shift makes the steps one pixel.
 - **Phones:** the title of the editor moves to the top of the screen, and everything from there to the main button fits below it.
 - **Tools:** turn and zoom are icon buttons of 44px, because their signs are known. Every other action keeps its word.
+- **Upright or wide:** a row button beside the caption switches the chosen ratio, and the name under its bubble follows, from "4:3" to "3:4". It is not there for a free frame or a square, and its line keeps its height, so the page never jumps.
 - A square for a profile photo is a full square. No circle is drawn on it.
 
 ### Status bar
 
 The same bar, without a number: tint for working and success, warning tint for a cost, red for an error. Errors are announced at once, the others politely. The keyboard focus moves to this bar when the state changes.
 
-When the original is kept, the bar is green if the file was already small enough, and warning if it could not get smaller. Every error says what happened, what may help, and that the original has not changed.
+When the original is kept, the bar is green if the file was already small enough, and warning if it could not get smaller. A HEIC photo always becomes a JPG, and the page says so before and after. That JPG can be larger than the original. Then there is no quantity grid, and nothing calls it smaller.
+
+Every error says what happened, what may help, and that the original has not changed.
 
 ### Bubbles
 
@@ -298,7 +301,7 @@ The same circle does different jobs, so its size, its content and its fill alway
 | **Grade** | Pick a grade, then show it | A, B+, C | 46px, 38px in a closed row | It is chosen, and always in a closed row | Approved, not built |
 | **Quantity** | Show one percent | Empty | As wide as the grid allows | That percent is there | Built |
 
-- **Choice bubbles** are native radio buttons. The label sits outside the circle and turns bold when chosen, and the bubble and label together are the touch target. Use them for up to four short options, or six when each is as short as "4:3".
+- **Choice bubbles** are native radio buttons. The label sits outside the circle and turns bold when chosen, and the bubble and label together are the touch target. Use them for up to four short options, or five or six when each is as short as "4:3".
 - **Order bubbles** are not a choice. They stay outlined, because a position is not an answer. A file moves by dragging or with 44px arrow buttons, and every bubble renumbers at once. Removing a file needs an undo.
 - **Grade bubbles** are also radio buttons, but the grade is inside the circle, as on a real sheet, so the circle itself is the 46px touch target. A finished course closes to one row with its filled 38px bubble. Tapping the row opens the choices. Removing a course needs an undo.
 - **Quantity bubbles** are never touched. They are hidden from screen readers, and the same fact stands in text.

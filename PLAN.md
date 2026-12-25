@@ -161,7 +161,9 @@ Unit tests for the logic and one Playwright test per tool, including a real HEIC
 
 **You check:** crop with your thumb, and convert a real iPhone photo.
 
-**Decided:** HEIC photos open with the browser's own decoder when it has one. Otherwise the convert tool loads `libheif-js` 1.23.7 (LGPL-3.0), about 0.7 MB, as a separate and unmodified file. Its notice is `public/licenses/libheif.txt`, and a test keeps both on the same version. The other image tools send HEIC photos to the convert tool.
+**Decided:** HEIC photos open with the browser's own decoder when it has one. Otherwise the image tools load `libheif-js` 1.23.7 (LGPL-3.0), about 0.7 MB, as a separate and unmodified file. Its notice is `public/licenses/libheif.txt`, and a test keeps both on the same version. Compress, resize and crop save HEIC photos as JPG, also when the photo is already under the target or has the dimensions, because many places refuse HEIC.
+
+Crop has one button that switches 4:3, 16:9 and 4×6 between upright and wide, so there is no separate 3:4.
 
 ## 05 PDF merge/split + images to PDF
 

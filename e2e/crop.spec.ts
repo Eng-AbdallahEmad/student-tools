@@ -178,6 +178,7 @@ test.describe("on a phone", () => {
 
   test("the whole editor fits on one screen", async ({ page }) => {
     await edit(page);
+    await page.getByRole("radio", { name: "4×6" }).check();
     for (const element of [stage(page), button(page, "Crop image")]) {
       await expect(element).toBeInViewport({ ratio: 1 });
     }
@@ -253,7 +254,6 @@ test("the image turns, and the result with it", async ({ page }) => {
 for (const [name, width, height] of [
   ["Square", 800, 800],
   ["4:3", 1067, 800],
-  ["3:4", 600, 800],
   ["16:9", 1200, 675],
   ["4×6", 533, 800],
 ] as const) {
@@ -274,6 +274,79 @@ for (const [name, width, height] of [
     expect(result.width / result.height).toBeCloseTo(width / height, 1);
   });
 }
+
+test("one button switches the ratio between upright and wide", async ({
+  page,
+}) => {
+  await edit(page);
+  const crop = button(page, "Crop image");
+  const place = async () => (await crop.boundingBox())!.y;
+  const before = await place();
+  const upright = button(page, "Switch to upright");
+  const wide = button(page, "Switch to wide");
+  const choose = (name: string) =>
+    page.getByRole("radio", { name, exact: true }).check();
+  // A free frame and a square have no direction.
+  for (const name of ["Free", "Square"]) {
+    await choose(name);
+    await expect(upright.or(wide)).toHaveCount(0);
+  }
+
+  for (const [name, first, switched, sizes] of [
+    ["4:3", upright, "3:4", ["1067×800", "600×800"]],
+    ["16:9", upright, "9:16", ["1200×675", "450×800"]],
+    ["4×6", wide, "6×4", ["533×800", "1200×800"]],
+  ] as const) {
+    const back = first === upright ? wide : upright;
+    await choose(name);
+    await expect(size(page, sizes[0])).toBeVisible();
+    await first.click();
+    await expect(
+      page.getByRole("radio", { name: switched, exact: true }),
+    ).toBeChecked();
+    await expect(size(page, sizes[1])).toBeVisible();
+    await back.click();
+    await expect(size(page, sizes[0])).toBeVisible();
+    await expect(page.getByRole("radio", { name, exact: true })).toBeChecked();
+    // The page below the editor never jumps.
+    expect(await place()).toBe(before);
+  }
+  await expect(page.getByRole("radio")).toHaveCount(5);
+});
+
+test("a switched ratio works with the keyboard, holds, and is saved", async ({
+  page,
+}) => {
+  await edit(page);
+  await page.getByRole("radio", { name: "4:3" }).check();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Switch to upright")).toBeFocused();
+  await page.keyboard.press("Enter");
+  // The same button keeps the focus, and now it leads back.
+  await expect(button(page, "Switch to wide")).toBeFocused();
+
+  const from = await centre(page, "Bottom right corner");
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x - 60, from.y - 20, { steps: 5 });
+  await page.mouse.up();
+  await button(page, "Crop image").click();
+  const { data } = await save(page, "Download image");
+  const { width, height } = await look(page, data);
+  expect(height).toBeLessThan(800);
+  expect(width / height).toBeCloseTo(3 / 4, 2);
+
+  await button(page, "Change the crop").click();
+  await expect(page.getByRole("radio", { name: "3:4" })).toBeChecked();
+  await expect(size(page, `${width}×${height}`)).toBeVisible();
+  // Turning the image keeps the direction of the frame.
+  await button(page, "Turn right").click();
+  await expect(page.getByRole("radio", { name: "3:4" })).toBeChecked();
+  const [w, h] = (await size(page, "×").first().innerText())
+    .split("×")
+    .map(Number);
+  expect(w / h).toBeCloseTo(3 / 4, 1);
+});
 
 test("a photo that lies on its side is cropped as people see it", async ({
   page,
@@ -315,7 +388,8 @@ test("without a selection, the page asks for one", async ({ page }) => {
 
 test("a problem keeps the editor as it was", async ({ page }) => {
   await edit(page);
-  await page.getByRole("radio", { name: "3:4" }).check();
+  await page.getByRole("radio", { name: "4:3" }).check();
+  await button(page, "Switch to upright").click();
   await page.route("**/assets/worker-*.js", (route) => route.abort());
   await button(page, "Crop image").click();
   await expect(page.getByRole("alert")).toHaveText(
@@ -339,11 +413,13 @@ test("a damaged image and a wrong file have a clear message", async ({
   await expect(page.getByRole("alert")).toHaveText(
     "The image could not be opened",
   );
-  await input(page).setInputFiles(image("a.heic", fixture("iphone.heic")));
+  await input(page).setInputFiles(image("a.jpg", Buffer.from("%PDF-1.7 no")));
   await expect(page.getByRole("alert")).toHaveText(
     "This type of file is not supported",
   );
-  await expect(page.getByText("turns HEIC photos into JPG")).toBeVisible();
+  await expect(
+    page.getByText("This tool accepts HEIC, JPG, PNG and WebP images."),
+  ).toBeVisible();
 });
 
 for (const locale of ["ar", "en"] as const) {
@@ -357,7 +433,11 @@ for (const locale of ["ar", "en"] as const) {
     );
     await expect(stage(page).locator("img")).toBeVisible();
     await checkEverySize(page);
-    await page.getByRole("radio").nth(1).check();
+    // The longest caption, the button beside it, and the switched name.
+    await page.getByRole("radio").nth(4).check();
+    await checkEverySize(page);
+    await button(page, /^(تبديل|Switch)/).click();
+    await checkEverySize(page);
     await button(page, run).click();
     const download = button(page, locale === "ar" ? /^تنزيل/ : /^Download/);
     await expectOnFirstScreen(page, download);

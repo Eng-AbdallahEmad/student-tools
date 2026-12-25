@@ -11,18 +11,37 @@ export interface Point {
 }
 export type Frame = Point & Size;
 
-/** Width divided by height. Null means that the student is free. */
-export const ratios = {
+/**
+ * Width divided by height, as each ratio starts. Null means that the student is
+ * free. A 4x6 photo for papers stands upright, and the others lie.
+ */
+const ratios = {
   free: null,
   square: 1,
   "4:3": 4 / 3,
-  "3:4": 3 / 4,
   "16:9": 16 / 9,
-  // The photo for papers and cards: 4 wide and 6 high.
   "4x6": 4 / 6,
 } as const;
 export type RatioName = keyof typeof ratios;
 export const ratioNames = Object.keys(ratios) as RatioName[];
+
+/** The ratio that is chosen. Switched: upright instead of wide, or back. */
+export interface Shape {
+  ratio: RatioName;
+  switched: boolean;
+}
+
+export function ratioOf({ ratio, switched }: Shape): number | null {
+  const value = ratios[ratio];
+  return value !== null && switched ? 1 / value : value;
+}
+
+/** Null when the shape has no direction: a square, or a free frame. */
+export function directionOf(shape: Shape): "upright" | "wide" | null {
+  const ratio = ratioOf(shape);
+  if (ratio === null || ratio === 1) return null;
+  return ratio < 1 ? "upright" : "wide";
+}
 
 /** Quarter turns to the right. */
 export type Turns = 0 | 1 | 2 | 3;
@@ -109,6 +128,38 @@ export function moveCorner(
   };
 }
 
+/** Another ratio around the same middle, with the same area if there is room. */
+function reshape(frame: Frame, ratio: number, image: Size): Frame {
+  const width = Math.min(
+    Math.sqrt(frame.width * frame.height * ratio),
+    image.width,
+    image.height * ratio,
+  );
+  return around(frame, { width, height: width / ratio }, image);
+}
+
+/** A frame of this size, with its middle as close to the old one as it can. */
+const around = (frame: Frame, { width, height }: Size, image: Size): Frame =>
+  moveFrame(
+    { x: 0, y: 0, width, height },
+    {
+      x: frame.x + (frame.width - width) / 2,
+      y: frame.y + (frame.height - height) / 2,
+    },
+    image,
+  );
+
+/**
+ * From wide to upright, or back. A frame that was as large as possible stays as
+ * large as possible, so switching twice changes nothing.
+ */
+export function switchFrame(frame: Frame, ratio: number, image: Size): Frame {
+  const before = largestFrame(image, 1 / ratio);
+  return frame.width >= before.width - 1
+    ? around(frame, largestFrame(image, ratio), image)
+    : reshape(frame, ratio, image);
+}
+
 /** The frame around the same part, after the image turned right once. */
 export function turnFrame(
   frame: Frame,
@@ -121,24 +172,8 @@ export function turnFrame(
     width: frame.height,
     height: frame.width,
   };
-  if (ratio === null) return turned;
-  // The part is now 3:4 instead of 4:3, for example. Keep its middle and its
-  // area as far as the image allows.
-  const now = turnedSize(image, 1);
-  const width = Math.min(
-    Math.sqrt(turned.width * turned.height * ratio),
-    now.width,
-    now.height * ratio,
-  );
-  const height = width / ratio;
-  return moveFrame(
-    { x: 0, y: 0, width, height },
-    {
-      x: turned.x + (turned.width - width) / 2,
-      y: turned.y + (turned.height - height) / 2,
-    },
-    now,
-  );
+  // With a fixed ratio, the part would now be 3:4 instead of 4:3, for example.
+  return ratio === null ? turned : reshape(turned, ratio, turnedSize(image, 1));
 }
 
 /** Whole pixels, and never outside the image. */

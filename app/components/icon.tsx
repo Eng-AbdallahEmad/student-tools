@@ -5,6 +5,7 @@ const paths = {
   download: "M12 4v11m-5-5 5 5 5-5M5 20h14",
   minus: "M5 12h14",
   plus: "M12 5v14M5 12h14",
+  switch: "M4 7h10v13H4zM14 11h6V4H9",
   turn: "M19 12a7 7 0 1 1-2.6-5.4M19 3v5h-5",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01",
   warning: "M12 4 2.8 20h18.4zM12 10v4.5M12 17.4v.1",

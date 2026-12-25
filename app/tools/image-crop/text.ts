@@ -1,7 +1,17 @@
 import { ltr } from "../../i18n/bidi";
 import type { Localized } from "../../i18n/locales";
 import { dimensionsAr, imageText } from "../shared/image-text";
-import type { Corner, RatioName } from "./frame";
+import type { Corner, RatioName, Shape } from "./frame";
+
+/** Every ratio, as it starts and after a switch. */
+const names: Record<RatioName, [string, string]> = {
+  free: ["", ""],
+  square: ["", ""],
+  "4:3": ["4:3", "3:4"],
+  "16:9": ["16:9", "9:16"],
+  "4x6": ["4×6", "6×4"],
+};
+const nameOf = ({ ratio, switched }: Shape) => names[ratio][switched ? 1 : 0];
 
 const common = imageText(
   {
@@ -14,14 +24,6 @@ const common = imageText(
   { verb: "Crop", ing: "Cropping", noun: "cropping", done: "cropped" },
 );
 
-const ratiosAr: Record<RatioName, string> = {
-  free: "حر",
-  square: "مربع",
-  "4:3": ltr("4:3"),
-  "3:4": ltr("3:4"),
-  "16:9": ltr("16:9"),
-  "4x6": ltr("4×6"),
-};
 const cornersAr: Record<Corner, string> = {
   tl: "الزاوية العليا اليسرى",
   tr: "الزاوية العليا اليمنى",
@@ -41,9 +43,15 @@ const ar = {
   frame: "الإطار",
   corners: cornersAr,
   ratio: "نسبة العرض إلى الارتفاع",
-  ratios: ratiosAr,
+  ratioName: (shape: Shape): string => {
+    if (shape.ratio === "free") return "حر";
+    if (shape.ratio === "square") return "مربع";
+    return ltr(nameOf(shape));
+  },
+  switchTo: { upright: "تبديل إلى الطول", wide: "تبديل إلى العرض" },
+  isNow: { upright: "الإطار بالطول.", wide: "الإطار بالعرض." },
   squareNote: "مربع كامل لصورة الحساب، دون قص الزوايا.",
-  cardNote: `مقاس الصورة الشخصية ${ltr("4×6")}، بالطول.`,
+  cardNote: "مقاس الصورة الشخصية.",
   hint: "يمكن سحب الإطار أو زواياه، والتكبير بإصبعين.",
   size: (width: number, height: number) => dimensionsAr(width, height),
   turn: "تدوير إلى اليمين",
@@ -73,23 +81,21 @@ const en: CropText = {
     br: "Bottom right corner",
   },
   ratio: "Ratio of width to height",
-  ratios: {
-    free: "Free",
-    square: "Square",
-    "4:3": "4:3",
-    "3:4": "3:4",
-    "16:9": "16:9",
-    "4x6": "4×6",
+  ratioName: (shape) => {
+    if (shape.ratio === "free") return "Free";
+    if (shape.ratio === "square") return "Square";
+    return nameOf(shape);
   },
+  switchTo: { upright: "Switch to upright", wide: "Switch to wide" },
+  isNow: { upright: "The frame is upright.", wide: "The frame is wide." },
   squareNote: "A full square for a profile photo, with all its corners.",
-  cardNote: "The size of a 4×6 ID photo, upright.",
+  cardNote: "The size of an ID photo.",
   hint: "Drag the frame or its corners. Zoom with two fingers.",
   size: (width, height) => `${width}×${height}`,
   turn: "Turn right",
   closer: "Zoom in",
   farther: "Zoom out",
-  nothing:
-    "The frame is around the whole image. Select a part of it.",
+  nothing: "The frame is around the whole image. Select a part of it.",
   resultAlt: "The cropped image",
   again: "Change the crop",
 };

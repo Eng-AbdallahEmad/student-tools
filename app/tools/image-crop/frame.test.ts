@@ -10,19 +10,23 @@ import {
   moveCorner,
   moveFrame,
   placeView,
+  directionOf,
   ratioNames,
-  ratios,
+  ratioOf,
   reveal,
   scaleOf,
+  switchFrame,
   turnFrame,
   turnedSize,
   wholeFrame,
   zoomAt,
   type Frame,
+  type RatioName,
   type Size,
 } from "./frame";
 
 const image: Size = { width: 4000, height: 3000 };
+const start = (ratio: RatioName) => ratioOf({ ratio, switched: false });
 const inside = (frame: Frame, { width, height }: Size) => {
   expect(frame.x).toBeGreaterThanOrEqual(-1e-6);
   expect(frame.y).toBeGreaterThanOrEqual(-1e-6);
@@ -32,14 +36,14 @@ const inside = (frame: Frame, { width, height }: Size) => {
 
 test("each ratio starts as large as it can, in the middle", () => {
   expect(largestFrame(image, null)).toEqual({ x: 0, y: 0, ...image });
-  expect(largestFrame(image, ratios.square)).toEqual({
+  expect(largestFrame(image, start("square"))).toEqual({
     x: 500,
     y: 0,
     width: 3000,
     height: 3000,
   });
   // A photo for papers stands upright, also in a photo that lies.
-  const card = largestFrame(image, ratios["4x6"]);
+  const card = largestFrame(image, start("4x6"));
   expect([card.width, card.height]).toEqual([2000, 3000]);
 });
 
@@ -84,7 +88,7 @@ describe("moving a corner", () => {
   });
 
   test.each(ratioNames)("%s stays inside, from every corner", (name) => {
-    const ratio = ratios[name];
+    const ratio = start(name);
     for (const corner of corners) {
       for (const to of [
         { x: -500, y: -500 },
@@ -116,6 +120,49 @@ describe("moving a corner", () => {
   });
 });
 
+describe("switching between upright and wide", () => {
+  test("only the shapes with a direction can switch", () => {
+    const directions = ratioNames.map((ratio) => [
+      directionOf({ ratio, switched: false }),
+      directionOf({ ratio, switched: true }),
+    ]);
+    expect(
+      Object.fromEntries(ratioNames.map((n, i) => [n, directions[i]])),
+    ).toEqual({
+      free: [null, null],
+      square: [null, null],
+      "4:3": ["wide", "upright"],
+      "16:9": ["wide", "upright"],
+      "4x6": ["upright", "wide"],
+    });
+    expect(ratioOf({ ratio: "4:3", switched: true })).toBeCloseTo(3 / 4);
+    expect(ratioOf({ ratio: "4x6", switched: true })).toBeCloseTo(6 / 4);
+  });
+
+  test("the largest frame stays the largest, and twice changes nothing", () => {
+    const wide = largestFrame(image, 16 / 9);
+    const upright = switchFrame(wide, 9 / 16, image);
+    expect(upright).toEqual(largestFrame(image, 9 / 16));
+    const back = switchFrame(upright, 16 / 9, image);
+    for (const side of ["x", "y", "width", "height"] as const) {
+      expect(back[side]).toBeCloseTo(wide[side]);
+    }
+  });
+
+  test("a smaller frame keeps its middle and its area", () => {
+    const frame = { x: 1000, y: 1000, width: 800, height: 600 };
+    const upright = switchFrame(frame, 3 / 4, image);
+    expect(upright.x + upright.width / 2).toBeCloseTo(1400);
+    expect(upright.y + upright.height / 2).toBeCloseTo(1300);
+    expect(upright.width).toBeCloseTo(600);
+    expect(upright.height).toBeCloseTo(800);
+    // At the edge, it moves inside instead of getting smaller.
+    const edge = switchFrame({ ...frame, y: 2400 }, 3 / 4, image);
+    inside(edge, image);
+    expect(edge.height).toBeCloseTo(800);
+  });
+});
+
 describe("turning", () => {
   test("the frame stays around the same part", () => {
     const frame = { x: 100, y: 200, width: 1000, height: 500 };
@@ -136,7 +183,7 @@ describe("turning", () => {
   });
 
   test("a fixed ratio stays, and does not shrink with each turn", () => {
-    const ratio = ratios["16:9"];
+    const ratio = 16 / 9;
     let now = largestFrame(image, ratio);
     let size = image;
     for (let turn = 0; turn < 8; turn += 1) {
@@ -160,31 +207,31 @@ test("the saved part has whole pixels, inside the image", () => {
 
 describe("the view", () => {
   const stage = { width: 348, height: 348 };
-  const start = placeView({ zoom: 1, x: 0, y: 0 }, stage, image);
+  const first = placeView({ zoom: 1, x: 0, y: 0 }, stage, image);
 
   test("shows the whole image, with room for the handles", () => {
-    expect(start.x).toBe(margin);
-    expect(scaleOf(start, stage, image)).toBeCloseTo(300 / 4000);
-    expect(start.y).toBeCloseTo((348 - 225) / 2);
+    expect(first.x).toBe(margin);
+    expect(scaleOf(first, stage, image)).toBeCloseTo(300 / 4000);
+    expect(first.y).toBeCloseTo((348 - 225) / 2);
   });
 
   test("a zoom keeps the point under the fingers in place", () => {
     const at = { x: 200, y: 180 };
-    const under = (view: typeof start) => {
+    const under = (view: typeof first) => {
       const scale = scaleOf(view, stage, image);
       return [(at.x - view.x) / scale, (at.y - view.y) / scale];
     };
-    const near = zoomAt(start, 3, at, stage, image);
+    const near = zoomAt(first, 3, at, stage, image);
     expect(near.zoom).toBe(3);
     under(near).forEach((value, index) =>
-      expect(value).toBeCloseTo(under(start)[index]),
+      expect(value).toBeCloseTo(under(first)[index]),
     );
-    expect(zoomAt(near, 0.1, at, stage, image)).toEqual(start);
+    expect(zoomAt(near, 0.1, at, stage, image)).toEqual(first);
     expect(zoomAt(near, 99, at, stage, image).zoom).toBe(12);
   });
 
   test("a corner that is out of sight comes into view", () => {
-    const near = zoomAt(start, 4, { x: 0, y: 0 }, stage, image);
+    const near = zoomAt(first, 4, { x: 0, y: 0 }, stage, image);
     const corner = { x: 4000, y: 3000 };
     const moved = reveal(near, corner, stage, image);
     const scale = scaleOf(moved, stage, image);

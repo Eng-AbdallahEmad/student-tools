@@ -77,3 +77,9 @@ Arabic is designed first, not mirrored from English:
 ## Gotchas
 
 (Add here only what the code does not show.)
+
+- A tool with status `planned` has a page only in `npm run dev` and in `build-preview/`, which is for tests. Never deploy `build-preview/`.
+- React Router builds its SPA fallback from `/`, so that page must keep `<Scripts>` or the build fails. Only the 404 page can go without JavaScript.
+- In `npm run dev`, unknown URLs log a hydration warning from React Router's own fallback. The built site serves `404.html` instead.
+- In Arabic text the browser shows "4×6" as "6×4" and reverses "1-3, 7". Use `<bdi dir="ltr">` in components and `ltr()` in plain strings. `<bdi>` alone does not fix ranges.
+- Playwright tests run on the built files, so rebuild before `npm run test:e2e`.

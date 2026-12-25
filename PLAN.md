@@ -40,7 +40,7 @@ If Claude gets the same thing wrong twice, stop correcting. Use `/rewind` or `/c
 ## Progress
 
 **Release 1**
-- [ ] 01 Foundation, no styling
+- [x] 01 Foundation, no styling
 - [ ] 02 Design direction
 - [ ] 03 Tool shell + image compress
 - [ ] 04 Image crop, resize, convert
@@ -273,3 +273,8 @@ Decide after launch, from what students ask for.
 ## Later
 
 (Ideas that come up during a batch go here.)
+
+- Final site name. "أدوات الطالب" / "Student Tools" is a working name, in `app/i18n/ar.ts` and `en.ts`.
+- Site icon, in batch 02. There is none now.
+- Batch 09: check if the host adds a trailing slash (`/ar` to `/ar/`). If it does, use that form in links and canonical URLs, to avoid a redirect on every page load.
+- Add `eslint-plugin-jsx-a11y` when it supports ESLint 10.

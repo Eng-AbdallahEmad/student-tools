@@ -257,6 +257,7 @@ Test that ads never appear on error, waiting, legal or empty pages, never more t
 Read CLAUDE.md, DESIGN.md and PLAN.md. Do batch 11 only. Reuse the existing patterns.
 
 - Extract audio from a video.
+- PDF to images: choose pages, PNG or JPG, ZIP for more than one.
 - Word and character counter that handles Arabic diacritics.
 - QR code generator with PNG and SVG download.
 - Study timer that stays accurate when the tab is in the background.

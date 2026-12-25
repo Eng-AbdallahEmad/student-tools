@@ -4,13 +4,19 @@ import { join } from "node:path";
 import type { Config } from "@react-router/dev/config";
 
 import { publicPaths } from "./app/site/public-paths";
+import { previewPaths } from "./app/tools/image-compress/preview/states";
 import { includePlannedTools, toolsWithPage } from "./app/tools/registry";
 
 export default {
   ssr: false,
   // The test-only preview build must never overwrite the real one.
   buildDirectory: includePlannedTools ? "build-preview" : "build",
-  prerender: ["/", "/404", ...publicPaths(toolsWithPage)],
+  prerender: [
+    "/",
+    "/404",
+    ...publicPaths(toolsWithPage),
+    ...(includePlannedTools ? previewPaths() : []),
+  ],
 
   async buildEnd({ reactRouterConfig }) {
     const client = join(reactRouterConfig.buildDirectory, "client");

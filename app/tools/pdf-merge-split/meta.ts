@@ -9,24 +9,24 @@ export const pdfMergeSplit: Tool = {
     ar: {
       name: "دمج ملفات PDF وتقسيمها",
       description:
-        "اجمع عدة ملفات في ملف PDF واحد، أو استخرج الصفحات التي تحتاجها فقط، ورتبها كما تريد.",
+        "جمع عدة ملفات في ملف PDF واحد، أو استخراج الصفحات المطلوبة فقط، بأي ترتيب.",
+      problem: "المطلوب ملف PDF واحد",
       faq: [
         {
-          question: "كيف أستخرج صفحات محددة؟",
-          answer:
-            `اكتب أرقام الصفحات أو نطاقاتها، مثل ${ltr("1-3, 7")}، أو اخترها من الصور المصغرة.`,
+          question: "كيف تُستخرج صفحات محددة؟",
+          answer: `بكتابة أرقام الصفحات أو نطاقاتها، مثل ${ltr("1-3, 7")}، أو باختيارها من الصور المصغرة.`,
         },
         {
           question: "هل تعمل الأداة مع ملف محمي بكلمة مرور؟",
-          answer:
-            "لا. أزل الحماية من البرنامج الذي أنشأ الملف أولًا، ثم اختره من جديد.",
+          answer: "لا. يجب إزالة الحماية أولًا من البرنامج الذي أنشأ الملف.",
         },
       ],
     },
     en: {
       name: "Merge and split PDF",
       description:
-        "Join several files into one PDF, or take out only the pages you need, in the order you want.",
+        "Join several files into one PDF, or take out only the pages you need, in any order.",
+      problem: "One PDF file is required",
       faq: [
         {
           question: "How do I take out specific pages?",
@@ -36,7 +36,7 @@ export const pdfMergeSplit: Tool = {
         {
           question: "Does it work with a password-protected file?",
           answer:
-            "No. Remove the protection in the program that created the file, then choose it again.",
+            "No. Remove the protection first, in the program that created the file.",
         },
       ],
     },

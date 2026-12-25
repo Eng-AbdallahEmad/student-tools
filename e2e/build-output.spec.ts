@@ -51,6 +51,14 @@ test("phones do not download the text of every tool", () => {
   }
 });
 
+test("nothing from the preview reaches production", () => {
+  const text = files.filter((file) => /\.(html|js|css|data)$/.test(file));
+  for (const file of text) {
+    expect(read(file)).not.toMatch(/رقم مؤقت|not tested yet|\/preview\//);
+  }
+  expect(files.filter((file) => /sample|preview/.test(file))).toEqual([]);
+});
+
 test("a build with NODE_ENV=development fails and publishes nothing", () => {
   const build = spawnSync("npm run build", {
     shell: true,

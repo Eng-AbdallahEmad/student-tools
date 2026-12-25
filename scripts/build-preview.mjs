@@ -9,6 +9,7 @@ const { status } = spawnSync("npx react-router build", {
     ...process.env,
     NODE_ENV: "production",
     INCLUDE_PLANNED_TOOLS: "true",
+    VITE_AD_PLACEHOLDERS: "true",
   },
 });
 process.exit(status ?? 1);

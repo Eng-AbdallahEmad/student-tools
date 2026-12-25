@@ -14,7 +14,9 @@ const types = {
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".jpg": "image/jpeg",
   ".wasm": "application/wasm",
+  ".woff2": "font/woff2",
 };
 
 async function findFile(pathname) {

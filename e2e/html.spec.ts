@@ -18,12 +18,14 @@ for (const locale of locales) {
 
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await expect(page.locator("html")).toHaveAttribute("dir", dir);
-    await expect(page).toHaveTitle(`${t.home.title} | ${t.siteName}`);
+    await expect(page).toHaveTitle(`${t.home.metaTitle} | ${t.siteName}`);
     await expect(page.locator("h1")).toHaveText(t.home.title);
     await expect(page.getByText(t.home.intro)).toBeVisible();
     await expect(page.getByRole("contentinfo")).toContainText(t.footerPrivacy);
     for (const tool of tools) {
-      await expect(page.getByText(tool.text[locale].description)).toBeVisible();
+      const { problem, description, name } = tool.text[locale];
+      const entry = page.getByRole("listitem").filter({ hasText: name });
+      await expect(entry).toContainText(problem ?? description);
     }
   });
 
@@ -55,7 +57,7 @@ test("the raw Arabic HTML contains Arabic text", async ({ request }) => {
   const html = await (await request.get("/ar")).text();
 
   expect(html).toContain('<html lang="ar" dir="rtl">');
-  expect(html).toContain("أدوات مجانية لملفاتك الجامعية");
+  expect(html).toContain("ما المشكلة في الملف؟");
 });
 
 test("/ sends people to Arabic without JavaScript", async ({

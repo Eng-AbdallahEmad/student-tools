@@ -1,7 +1,193 @@
-/*
- * Plain on purpose until batch 02: Tailwind's theme and utilities are loaded,
- * but not its reset, so pages keep the browser's default look.
- */
-@layer theme, base, components, utilities;
-@import "tailwindcss/theme" layer(theme);
-@import "tailwindcss/utilities" layer(utilities);
+/* Only app/ is scanned, so mockups in docs/ never add classes to the build. */
+@import "tailwindcss" source("./");
+
+/* Fonts: see app/fonts/README.md for coverage and how the files were made. */
+@font-face {
+  font-family: "Alexandria";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/alexandria-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+200C-200F, U+25CC;
+}
+@font-face {
+  font-family: "Alexandria";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/alexandria-latin-700.woff2") format("woff2");
+  unicode-range: U+0020-00FF, U+2013-2026, U+2039-203A;
+}
+@font-face {
+  font-family: "Almarai";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/almarai-arabic-400.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+200C-200F, U+25CC;
+}
+@font-face {
+  font-family: "Almarai";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/almarai-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+200C-200F, U+25CC;
+}
+@font-face {
+  font-family: "Almarai";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/almarai-latin-400.woff2") format("woff2");
+  unicode-range: U+0020-00FF, U+2013-2026, U+2039-203A;
+}
+@font-face {
+  font-family: "Almarai";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/almarai-latin-700.woff2") format("woff2");
+  unicode-range: U+0020-00FF, U+2013-2026, U+2039-203A;
+}
+
+/* DESIGN.md explains when to use each token. Defaults are removed on purpose. */
+@theme {
+  --color-*: initial;
+  --color-ground: #ffffff;
+  --color-tint: #dcf3e6;
+  --color-line: #0b7048;
+  --color-ink: #24262d;
+  --color-ink-quiet: #50535c;
+  --color-action: #0b7048;
+  --color-action-strong: #085436;
+  --color-on-action: #ffffff;
+  --color-pencil: #33353d;
+  --color-erased: #d3e2da;
+  --color-success: #0b7048;
+  --color-warning: #7a4300;
+  --color-warning-tint: #ffedc2;
+  --color-warning-mark: #c97a00;
+  --color-danger: #b3121f;
+
+  --font-*: initial;
+  --font-display: "Alexandria", "Noto Kufi Arabic", system-ui, sans-serif;
+  --font-text: "Almarai", "Noto Sans Arabic", system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-note: 0.875rem;
+  --text-note--line-height: 1.65;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.55;
+  --text-body: 1rem;
+  --text-body--line-height: 1.75;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.7;
+  --text-title: 1.3125rem;
+  --text-title--line-height: 1.5;
+  --text-title-lg: 1.625rem;
+  --text-title-lg--line-height: 1.5;
+  --text-head: 1.75rem;
+  --text-head--line-height: 1.5;
+  --text-head-lg: 2.75rem;
+  --text-head-lg--line-height: 1.4;
+  --text-hero: 3.5rem;
+  --text-hero--line-height: 1.4;
+  --text-figure: 2.625rem;
+  --text-figure--line-height: 1.2;
+  --text-figure-lg: 4.125rem;
+  --text-figure-lg--line-height: 1.15;
+
+  --breakpoint-*: initial;
+  --breakpoint-desk: 56.25rem;
+
+  --container-*: initial;
+  --container-sheet: 73.75rem;
+  --container-prose: 62ch;
+
+  --radius-*: initial;
+  --default-transition-duration: 150ms;
+}
+
+@layer base {
+  :root {
+    /* Timing marks: the black dashes down the reading edge of an answer sheet. */
+    --marks-band: 9px;
+    --marks-width: 5px;
+    --marks-gap: 13px;
+    --marks-length: 4px;
+  }
+  @media (width >= 56.25rem) {
+    :root {
+      --marks-band: 36px;
+      --marks-width: 18px;
+      --marks-gap: 22px;
+      --marks-length: 8px;
+    }
+  }
+
+  body {
+    position: relative;
+    min-height: 100dvh;
+    padding-inline-start: var(--marks-band);
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-text);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    overflow-wrap: break-word;
+  }
+  body::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: var(--marks-width);
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 var(--marks-gap),
+      var(--color-ink) var(--marks-gap)
+        calc(var(--marks-gap) + var(--marks-length))
+    );
+  }
+
+  ::selection {
+    background: var(--color-pencil);
+    color: var(--color-ground);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* The one authored motion: pencil marks rub out when a result appears. */
+@utility erasing {
+  animation: erase 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes erase {
+  from {
+    background: var(--color-pencil);
+    border-color: var(--color-pencil);
+  }
+}
+
+/* Large headings. The tail of "في" hangs low, so the space below is part of it. */
+@utility heading {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-wrap: balance;
+  padding-block-end: 0.28em;
+}
+
+/* Sizes and scores. Alexandria's equal-width digits look loose at large sizes,
+   so figures use natural digit widths. This never changes Arabic letters. */
+@utility figure {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: lining-nums proportional-nums;
+  white-space: nowrap;
+}

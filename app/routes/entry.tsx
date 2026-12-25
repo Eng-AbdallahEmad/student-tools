@@ -12,13 +12,18 @@ export function meta() {
 
 export default function Entry() {
   return (
-    <main>
-      <h1>{getMessages(defaultLocale).siteName}</h1>
+    <main className="px-3.5 py-7 desk:px-7">
+      <h1 className="heading text-head">
+        {getMessages(defaultLocale).siteName}
+      </h1>
       <p>{getMessages(defaultLocale).entry.text}</p>
       <ul>
         {locales.map((locale) => (
           <li key={locale} lang={locale} dir={localeInfo[locale].dir}>
-            <PageLink to={homePath(locale)}>
+            <PageLink
+              to={homePath(locale)}
+              className="inline-flex min-h-11 items-center font-bold text-line underline underline-offset-6"
+            >
               {getMessages(locale).entry.link}
             </PageLink>
           </li>

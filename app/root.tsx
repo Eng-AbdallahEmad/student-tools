@@ -60,12 +60,14 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <main>
+    <main className="px-3.5 py-7 desk:px-7">
       <title>{t.error.title}</title>
-      <h1>{t.error.title}</h1>
+      <h1 className="heading text-head">{t.error.title}</h1>
       <p>{t.error.text}</p>
       {import.meta.env.DEV && error instanceof Error && (
-        <pre dir="ltr">{error.stack}</pre>
+        <pre dir="ltr" className="overflow-x-auto text-note">
+          {error.stack}
+        </pre>
       )}
     </main>
   );

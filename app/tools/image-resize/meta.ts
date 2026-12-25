@@ -7,23 +7,26 @@ export const imageResize: Tool = {
   text: {
     ar: {
       name: "تغيير أبعاد الصور",
-      description: "غيّر عرض الصورة وارتفاعها بالبكسل أو بالنسبة المئوية.",
+      description: "تغيير عرض الصورة وارتفاعها بالبكسل أو بالنسبة المئوية.",
+      problem: "أبعاد الصورة غير مناسبة",
       faq: [
         {
-          question: "كيف أحافظ على شكل الصورة دون تمدد؟",
+          question: "كيف يبقى شكل الصورة دون تمدد؟",
           answer:
-            "اترك قفل النسبة مفعّلًا. عندما تغيّر العرض، يتغير الارتفاع معه تلقائيًا.",
+            "بإبقاء قفل النسبة مفعّلًا. عند تغيير العرض، يتغير الارتفاع معه تلقائيًا.",
         },
         {
           question: "هل يمكن تكبير صورة صغيرة؟",
           answer:
-            "نعم، لكن التكبير لا يضيف تفاصيل جديدة، وقد تبدو الصورة أقل وضوحًا. ستنبهك الأداة قبل ذلك.",
+            "نعم، لكن التكبير لا يضيف تفاصيل جديدة، وقد تبدو الصورة أقل وضوحًا. يظهر تنبيه قبل ذلك.",
         },
       ],
     },
     en: {
       name: "Resize images",
-      description: "Change the width and height of an image in pixels or percent.",
+      description:
+        "Change the width and height of an image in pixels or percent.",
+      problem: "The image has the wrong dimensions",
       faq: [
         {
           question: "How do I avoid stretching the image?",

@@ -4,21 +4,18 @@ import {
   type MetaArgs,
 } from "react-router";
 
-import { PageLink } from "../components/page-link";
+import { PreviewLinks } from "../components/preview-links";
+import { ToolPage } from "../components/tool-page";
 import { getMessages } from "../i18n/messages";
-import { notFound, requireLocale } from "../site/not-found-response";
-import { homePath } from "../site/paths";
-import { toolsWithPage } from "../tools/registry";
+import { EmptyPanel } from "../tools/image-compress/panels";
+import { previewPath } from "../tools/image-compress/preview/states";
+import { loadTool } from "../tools/load-tool";
 
 // Uses React Router's general types instead of "./+types/tool", because that
 // file is only generated when at least one tool has a page (see routes.ts).
 
 export function loader({ params }: LoaderFunctionArgs) {
-  const locale = requireLocale(params.locale);
-  const tool = toolsWithPage.find(({ slug }) => slug === params.slug);
-  if (!tool) throw notFound();
-
-  return { locale, status: tool.status, text: tool.text[locale] };
+  return loadTool(params);
 }
 
 export function meta({ loaderData }: MetaArgs<typeof loader>) {
@@ -30,24 +27,34 @@ export function meta({ loaderData }: MetaArgs<typeof loader>) {
   ];
 }
 
-export default function ToolPage() {
-  const { locale, status, text } = useLoaderData<typeof loader>();
+export default function ToolRoute() {
+  const tool = useLoaderData<typeof loader>();
+  const { locale, slug, text } = tool;
   const t = getMessages(locale);
 
-  return (
-    <>
-      <PageLink to={homePath(locale)}>{t.tool.backToTools}</PageLink>
-      <h1>{text.name}</h1>
-      <p>{text.description}</p>
-      {status === "planned" && <p>{t.tool.planned}</p>}
+  if (slug === "image-compress") {
+    // Batch 03 replaces this with the working tool.
+    return (
+      <>
+        <ToolPage tool={tool}>
+          <EmptyPanel
+            locale={locale}
+            privacy={text.privacy ?? t.tool.privacy}
+            onFiles={() =>
+              window.location.assign(previewPath(locale, "chosen"))
+            }
+          />
+        </ToolPage>
+        <PreviewLinks locale={locale} />
+      </>
+    );
+  }
 
-      <h2>{t.tool.faqHeading}</h2>
-      {text.faq.map((item) => (
-        <section key={item.question}>
-          <h3>{item.question}</h3>
-          <p>{item.answer}</p>
-        </section>
-      ))}
-    </>
+  return (
+    <ToolPage tool={tool} ads={false}>
+      <p className="border-t-2 border-line px-3.5 py-4 desk:p-7">
+        {t.tool.planned}
+      </p>
+    </ToolPage>
   );
 }

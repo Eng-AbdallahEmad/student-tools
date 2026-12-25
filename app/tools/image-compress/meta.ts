@@ -1,3 +1,4 @@
+import { ltr } from "../../i18n/bidi";
 import type { Tool } from "../types";
 
 export const imageCompress: Tool = {
@@ -7,35 +8,49 @@ export const imageCompress: Tool = {
   text: {
     ar: {
       name: "ضغط الصور",
-      description:
-        "صغّر حجم صور JPG وPNG وWebP حتى يقبلها موقع الكلية، صورة واحدة أو عدة صور معًا.",
+      description: "تصغير حجم صور JPG وPNG وWebP قبل تسليمها أو إرسالها.",
+      problem: "الصورة أكبر من الحجم المسموح",
+      privacy: "تُضغط الصور على هذا الجهاز، ولا تُرفع إلى أي مكان.",
+      steps: [
+        `تحديد الحجم المطلوب، مثل ${ltr("500\u00a0KB")}.`,
+        "اختيار صورة واحدة أو عدة صور.",
+        "تنزيل الصور بعد ضغطها.",
+      ],
       faq: [
         {
-          question: "هل أستطيع تحديد حجم معين مثل 500 كيلوبايت؟",
+          question: `هل يمكن تحديد حجم معين مثل ${ltr("500\u00a0KB")}؟`,
           answer:
-            "نعم. اختر الحجم المطلوب، وستخفض الأداة الجودة أولًا، ثم تصغّر أبعاد الصورة إذا لم يكفِ ذلك.",
+            "نعم. تنخفض الجودة أولًا، ثم تصغر أبعاد الصورة إذا لم يكفِ ذلك.",
         },
         {
           question: "ماذا يحدث إذا كانت الصورة مضغوطة من قبل؟",
           answer:
-            "إذا لم تصبح النتيجة أصغر، فستخبرك الأداة بذلك وتبقي صورتك الأصلية كما هي.",
+            "إذا لم تصبح النتيجة أصغر، تظهر رسالة بذلك وتبقى الصورة الأصلية كما هي.",
         },
       ],
     },
     en: {
       name: "Compress images",
       description:
-        "Make JPG, PNG and WebP images small enough for the college portal, one image or several at once.",
+        "Make JPG, PNG and WebP images smaller before you submit or send them.",
+      problem: "The image is larger than the allowed size",
+      privacy:
+        "Images are compressed on this device and are not uploaded anywhere.",
+      steps: [
+        "Set the size you need, such as 500\u00a0KB.",
+        "Choose one image or several.",
+        "Download the compressed images.",
+      ],
       faq: [
         {
-          question: "Can I ask for a specific size, such as 500 KB?",
+          question: "Can I ask for a specific size, such as 500\u00a0KB?",
           answer:
-            "Yes. Choose the size you need. The tool lowers the quality first, then reduces the dimensions if that is not enough.",
+            "Yes. The quality goes down first, then the dimensions if that is not enough.",
         },
         {
           question: "What if the image is already compressed?",
           answer:
-            "If the result is not smaller, the tool tells you and keeps your original image.",
+            "If the result is not smaller, the tool says so and keeps your original image.",
         },
       ],
     },

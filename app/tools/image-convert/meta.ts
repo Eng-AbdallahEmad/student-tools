@@ -8,27 +8,29 @@ export const imageConvert: Tool = {
     ar: {
       name: "تحويل صيغة الصور",
       description:
-        "حوّل صور HEIC وJPG وPNG وWebP إلى صيغة يفتحها أي جهاز ويقبلها موقع الكلية.",
+        "تحويل صور HEIC وJPG وPNG وWebP إلى صيغة تفتح على معظم الأجهزة.",
+      problem: "الصورة لا تفتح، أو صيغتها غير مقبولة",
       faq: [
         {
-          question: "لماذا لا تفتح صور الآيفون عند زملائي؟",
+          question: "لماذا لا تفتح صور الآيفون على بعض الأجهزة؟",
           answer:
-            "يحفظ الآيفون الصور عادة بصيغة HEIC، وبعض الأجهزة لا تفتحها. حوّلها إلى JPG لتفتح في كل مكان تقريبًا.",
+            "يحفظ الآيفون الصور عادة بصيغة HEIC، وبعض الأجهزة لا تفتحها. تحويلها إلى JPG يجعلها تفتح في كل مكان تقريبًا.",
         },
         {
           question: "ماذا يحدث للخلفية الشفافة عند التحويل إلى JPG؟",
           answer:
-            "تصبح بيضاء، لأن صيغة JPG لا تدعم الشفافية. اختر PNG أو WebP إذا أردت الاحتفاظ بها.",
+            "تصبح بيضاء، لأن صيغة JPG لا تدعم الشفافية. صيغتا PNG وWebP تحتفظان بها.",
         },
       ],
     },
     en: {
       name: "Convert images",
       description:
-        "Turn HEIC, JPG, PNG and WebP images into a format that opens on any device and that the portal accepts.",
+        "Turn HEIC, JPG, PNG and WebP images into a format that opens on most devices.",
+      problem: "The image does not open, or its format is not accepted",
       faq: [
         {
-          question: "Why can my classmates not open my iPhone photos?",
+          question: "Why do iPhone photos not open on some devices?",
           answer:
             "iPhones usually save photos as HEIC, which some devices cannot open. Convert them to JPG and they open almost everywhere.",
         },

@@ -1,13 +1,15 @@
 import type { Localized } from "../i18n/locales";
 
-/** The order here is the order on the home page. */
-export const toolCategories = ["image", "pdf", "video", "study"] as const;
-
-export type ToolCategory = (typeof toolCategories)[number];
+export type ToolCategory = "image" | "pdf" | "video" | "study";
 
 export interface ToolText {
   name: string;
   description: string;
+  /** The answer on the home page that leads here. File tools need it. */
+  problem?: string;
+  /** Replaces the general privacy note. */
+  privacy?: string;
+  steps?: string[];
   faq: { question: string; answer: string }[];
 }
 

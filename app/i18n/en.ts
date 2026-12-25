@@ -5,41 +5,40 @@ export const en: Messages = {
   skipToContent: "Skip to content",
   languageNav: "Language",
   footerPrivacy:
-    "Your files never leave your device. Every tool runs inside your browser.",
+    "Files never leave your device. Every tool runs inside the browser.",
+  ad: "Advertisement",
   home: {
+    metaTitle: "Free tools for university files",
     metaDescription:
       "Free tools for university students: compress images and video, merge PDF files and calculate your GPA. They run in your browser, with no upload.",
-    title: "Free tools for your university files",
+    title: "What is wrong with the file?",
     intro:
-      "Did the college portal refuse your file because it is too big? Does your professor want one PDF? These tools fix it in a minute, with no sign-up and without uploading your files anywhere.",
-    toolsHeading: "Tools",
+      "Free tools for university students that run directly on this device, with no sign-up and no upload.",
+    letters: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+    studyHeading: "Study tools",
     soon: "Soon",
-    privacyHeading: "Where do your files go?",
+    privacyHeading: "Where do the files go?",
     privacyText:
-      "Nowhere. The tools process the file directly on your phone or computer. We never receive a copy and never know its name.",
-  },
-  categories: {
-    image: "Images",
-    pdf: "PDF files",
-    video: "Video",
-    study: "Study",
+      "Nowhere. The tools run inside the browser. We never receive a copy of the file and never know its name.",
   },
   tool: {
-    backToTools: "All tools",
     planned: "This tool is being prepared.",
+    privacy: "This tool runs on this device. No file is uploaded anywhere.",
+    stepsHeading: "How to use it",
+    relatedHeading: "Other tools",
     faqHeading: "Common questions",
   },
   notFound: {
     title: "Page not found",
-    text: "The link may be old or typed incorrectly.",
-    homeLink: "Go to the home page",
+    text: "The link may be old or incorrect.",
+    homeLink: "Home page",
   },
   error: {
     title: "Something went wrong on this page",
-    text: "Reload the page. If it happens again, try another browser.",
+    text: "Reload the page. If it happens again, another browser may help.",
   },
   entry: {
-    text: "We are taking you to the Arabic version.",
-    link: "Open the site in English",
+    text: "Going to the Arabic version.",
+    link: "The site in English",
   },
 };

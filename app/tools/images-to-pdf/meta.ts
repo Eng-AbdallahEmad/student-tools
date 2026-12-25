@@ -7,24 +7,25 @@ export const imagesToPdf: Tool = {
   text: {
     ar: {
       name: "تحويل الصور إلى PDF",
-      description:
-        "اجمع صور الواجب أو المحاضرة في ملف PDF واحد مرتب وجاهز للتسليم.",
+      description: "جمع صور الواجب أو المحاضرة في ملف PDF واحد مرتب.",
+      problem: "صور الواجب يجب أن تصبح PDF",
       faq: [
         {
-          question: "هل أستطيع تغيير ترتيب الصفحات؟",
-          answer: "نعم. رتّب الصور قبل إنشاء الملف، وكل صورة تصبح صفحة.",
+          question: "هل يمكن تغيير ترتيب الصفحات؟",
+          answer: "نعم. يكون ترتيب الصور قبل إنشاء الملف، وكل صورة تصبح صفحة.",
         },
         {
           question: "ما مقاس الصفحة؟",
           answer:
-            "اختر A4 إذا كنت ستطبع الملف، أو اجعل الصفحة بمقاس الصورة نفسها.",
+            "مقاس A4 مناسب للطباعة، ويمكن أيضًا أن تكون الصفحة بمقاس الصورة نفسها.",
         },
       ],
     },
     en: {
       name: "Images to PDF",
       description:
-        "Put photos of your assignment or lecture into one ordered PDF, ready to submit.",
+        "Put photos of an assignment or lecture into one ordered PDF.",
+      problem: "Assignment photos must become a PDF",
       faq: [
         {
           question: "Can I change the page order?",
@@ -34,7 +35,7 @@ export const imagesToPdf: Tool = {
         {
           question: "What is the page size?",
           answer:
-            "Choose A4 if you will print the file, or make each page the size of its image.",
+            "A4 suits printing. Each page can also be the size of its image.",
         },
       ],
     },

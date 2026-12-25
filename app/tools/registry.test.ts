@@ -25,10 +25,13 @@ describe.each(tools.map((tool) => [tool.slug, tool] as const))(
     });
 
     test.each(locales)("has complete %s text", (locale) => {
-      const { name, description, faq } = tool.text[locale];
+      const { name, description, problem, privacy, steps, faq } =
+        tool.text[locale];
       const all = [
         name,
         description,
+        ...[problem, privacy].filter((text) => text !== undefined),
+        ...(steps ?? []),
         ...faq.flatMap(({ question, answer }) => [question, answer]),
       ];
 
@@ -47,8 +50,24 @@ describe.each(tools.map((tool) => [tool.slug, tool] as const))(
       expect(outsideLtr).not.toMatch(/\d\s*[-×x]\s*\d/);
     });
 
-    test("has the same number of questions in every language", () => {
-      expect(tool.text.en.faq).toHaveLength(tool.text.ar.faq.length);
+    test("has the same content in every language", () => {
+      const { ar, en } = tool.text;
+      expect(Object.keys(en).sort()).toEqual(Object.keys(ar).sort());
+      expect(en.faq).toHaveLength(ar.faq.length);
+      expect(en.steps?.length).toBe(ar.steps?.length);
+    });
+
+    test("has an answer on the home page if it is a file tool", () => {
+      expect(tool.text.ar.problem !== undefined).toBe(
+        tool.category !== "study",
+      );
+    });
+
+    test("never promises that a college accepts the file", () => {
+      const text = JSON.stringify(tool.text);
+      expect(text).not.toMatch(
+        /يقبل[هـ]?ا? موقع|portal accepts|for the college portal/,
+      );
     });
   },
 );

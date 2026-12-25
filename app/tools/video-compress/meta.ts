@@ -8,17 +8,18 @@ export const videoCompress: Tool = {
     ar: {
       name: "ضغط الفيديو",
       description:
-        "صغّر حجم الفيديو قبل إرساله أو تسليمه، دون فرق ملحوظ في معظم الفيديوهات.",
+        "تصغير حجم الفيديو قبل إرساله أو تسليمه، دون فرق ملحوظ في معظم الفيديوهات.",
+      problem: "الفيديو أكبر من الحجم المسموح",
       faq: [
         {
           question: "كم يستغرق ضغط الفيديو؟",
           answer:
-            "يعتمد ذلك على جهازك وطول الفيديو، لأن الضغط يتم على جهازك نفسه. اترك الصفحة مفتوحة حتى ينتهي.",
+            "يعتمد ذلك على الجهاز وطول الفيديو، لأن الضغط يتم على الجهاز نفسه. يجب أن تبقى الصفحة مفتوحة حتى ينتهي.",
         },
         {
           question: "لماذا لم يصغر حجم الفيديو؟",
           answer:
-            "بعض الفيديوهات مضغوطة من قبل، مثل فيديوهات واتساب. في هذه الحالة نبقي ملفك الأصلي.",
+            "بعض الفيديوهات مضغوطة من قبل، مثل فيديوهات واتساب. في هذه الحالة يبقى الملف الأصلي كما هو.",
         },
       ],
     },
@@ -26,6 +27,7 @@ export const videoCompress: Tool = {
       name: "Compress video",
       description:
         "Make a video smaller before you send or submit it, with no noticeable difference in most videos.",
+      problem: "The video is larger than the allowed size",
       faq: [
         {
           question: "How long does it take?",

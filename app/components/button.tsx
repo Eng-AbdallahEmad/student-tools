@@ -1,0 +1,85 @@
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+
+import { Icon, type IconName } from "./icon";
+
+type Variant = "primary" | "secondary" | "caution";
+
+const shape =
+  "flex items-center justify-center gap-2.5 rounded-full text-center font-bold cursor-pointer " +
+  "transition-[background-color,transform] active:scale-[0.985] motion-reduce:active:scale-100";
+
+const variants: Record<Variant, string> = {
+  primary:
+    "min-h-14 px-4.5 py-2 text-lead bg-action text-on-action hover:bg-action-strong desk:min-w-65",
+  secondary:
+    "min-h-12 px-5 py-2 border-2 border-line bg-ground hover:bg-tint desk:min-h-14 desk:px-7",
+  // For actions with a cost the student has to accept, never the main action.
+  caution:
+    "min-h-12 px-5 py-2 border-2 border-warning bg-ground text-warning hover:bg-warning-tint desk:min-h-14 desk:px-7",
+};
+
+interface Look {
+  variant?: Variant;
+  icon?: IconName;
+  children: ReactNode;
+}
+
+export function Button({
+  variant = "primary",
+  icon,
+  children,
+  ...props
+}: Look & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className">) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`${shape} ${variants[variant]}`}
+    >
+      {icon && <Icon name={icon} />}
+      <span className="min-w-0">{children}</span>
+    </button>
+  );
+}
+
+/** Looks like a button, but is the browser's own file input. */
+export function FileButton({
+  variant = "primary",
+  icon,
+  children,
+  accept,
+  multiple,
+  onFiles,
+}: Look & {
+  accept: string;
+  multiple?: boolean;
+  onFiles?: (files: File[]) => void;
+}) {
+  return (
+    <label
+      className={`${shape} ${variants[variant]} relative has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink`}
+    >
+      {icon && <Icon name={icon} />}
+      <span className="min-w-0">{children}</span>
+      <input
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
+        onChange={(event) => {
+          const files = [...(event.currentTarget.files ?? [])];
+          if (files.length > 0) onFiles?.(files);
+        }}
+      />
+    </label>
+  );
+}
+
+/** Stacked on phones, side by side on wide screens. */
+export function Actions({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 desk:flex desk:flex-wrap desk:items-center desk:gap-4">
+      {children}
+    </div>
+  );
+}

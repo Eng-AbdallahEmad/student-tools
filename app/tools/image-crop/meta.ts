@@ -8,17 +8,16 @@ export const imageCrop: Tool = {
   text: {
     ar: {
       name: "قص الصور",
-      description:
-        `اقتطع الجزء الذي تحتاجه من الصورة، بمقاس حر أو بنسبة ثابتة مثل صورة ${ltr("4×6")}.`,
+      description: `اقتطاع الجزء المطلوب من الصورة، بمقاس حر أو بنسبة ثابتة مثل صورة ${ltr("4×6")}.`,
+      problem: "المطلوب جزء من الصورة فقط",
       faq: [
         {
           question: "ما النسب الجاهزة؟",
-          answer:
-            `المربع 1:1، و4:3، و16:9، ومقاس الصورة ${ltr("4×6")}. ويمكنك القص بحرية دون نسبة محددة.`,
+          answer: `المربع 1:1، و4:3، و16:9، ومقاس الصورة ${ltr("4×6")}. ويمكن القص بحرية دون نسبة محددة.`,
         },
         {
-          question: "هل أستطيع تدوير الصورة قبل قصها؟",
-          answer: "نعم. دوّر الصورة أولًا، ثم حدد الجزء الذي تريده.",
+          question: "هل يمكن تدوير الصورة قبل قصها؟",
+          answer: "نعم. يكون التدوير أولًا، ثم تحديد الجزء المطلوب.",
         },
       ],
     },
@@ -26,6 +25,7 @@ export const imageCrop: Tool = {
       name: "Crop images",
       description:
         "Keep only the part of the image you need, freely or with a fixed ratio such as a 4x6 photo.",
+      problem: "Only part of the image is needed",
       faq: [
         {
           question: "Which ratios are ready to use?",

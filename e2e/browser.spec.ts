@@ -18,10 +18,13 @@ const slug = "image-compress";
 
 for (const locale of locales) {
   for (const path of [homePath(locale), toolPath(locale, slug)]) {
-    // Some hosts add a trailing slash, so both forms must hydrate.
-    for (const url of [path, `${path}/`]) {
+    // Hosts may add a trailing slash or serve the file name directly, so every
+    // form must hydrate and keep the page.
+    for (const url of [path, `${path}/`, `${path}/index.html`]) {
       test(`${url} hydrates without errors`, async ({ page }) => {
         const errors = collectErrors(page);
+        await page.goto(previewUrl + path);
+        const title = await page.title();
         await page.goto(previewUrl + url, { waitUntil: "networkidle" });
 
         // React marks the DOM nodes it has taken over.
@@ -29,6 +32,8 @@ for (const locale of locales) {
           Object.keys(document.body).some((key) => key.startsWith("__react")),
         );
         expect(errors).toEqual([]);
+        await expect(page).toHaveTitle(title);
+        await expect(page.getByRole("banner")).toBeVisible();
       });
     }
   }

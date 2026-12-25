@@ -40,7 +40,7 @@ Free web tools that fix a student's file, or answer a study question such as the
 
 ## Capabilities and Constraints
 
-- **Release 1 tools:** compress, crop, resize and convert images; merge and split PDF; images to PDF; compress video; GPA calculator. Compressing, cropping, resizing and converting images are live, and the others are planned. An unfinished tool is named on the home page as "قريبًا" / "Soon", with no page and no link.
+- **Release 1 tools:** compress, crop, resize and convert images; merge and split PDF; images to PDF; compress video; GPA calculator. The image tools and both PDF tools are live, and the others are planned. An unfinished tool is named on the home page as "قريبًا" / "Soon", with no page and no link.
 - **No backend, accounts or database.** The site is prerendered static files.
 - **The student's device does the work,** so speed and size limits differ between phones, most of all for video.
 - **Not possible without a server:** Word or PowerPoint to PDF with correct Arabic, and strong PDF compression. Do not suggest that the site does these.

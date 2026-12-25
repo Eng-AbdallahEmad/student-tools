@@ -141,6 +141,8 @@ const ar = {
   backToPages: "العودة إلى الصفحات",
   backToEarlier: "العودة إلى النتيجة السابقة",
   problems: problemsAr,
+  credits: "تعمل هذه الأداة بمكتبتي pdf-lib وPDF.js.",
+  license: "الرخص",
 
   // The second step: single pages.
   choosePages: "اختيار الصفحات وترتيبها",
@@ -243,6 +245,8 @@ const en: MergeText = {
   noPages: "The new file has no pages.",
   pagesRemoved: (count) => `Removed from the list: ${pagesEn(count)}`,
   orderChanged: "The order of the pages changed.",
+  credits: "This tool uses pdf-lib and PDF.js.",
+  license: "Licenses",
   againPages: "Change the pages",
   anotherPages: "Choose other files",
   backToEarlier: "Back to the earlier result",

@@ -6,6 +6,7 @@ import { Icon, type IconName } from "../../components/icon";
 import { QuantityGrid } from "../../components/quantity-grid";
 import { StatusSection } from "../../components/sheet-section";
 import { formatBytes, formatSizes } from "../../site/format-bytes";
+import { LicenseLink } from "./credits-link";
 import type { Problem } from "./image-file";
 import {
   accept as usualTypes,
@@ -27,13 +28,7 @@ import { excessBubbles } from "./quantity";
 export function DecoderCredits({ t }: { t: ImageText }) {
   return (
     <>
-      {t.decoder}{" "}
-      <a
-        href="/licenses/libheif.txt"
-        className="inline-flex min-h-11 items-center font-bold text-line underline underline-offset-6 hover:text-action-strong hover:decoration-2"
-      >
-        {t.license}
-      </a>
+      {t.decoder} <LicenseLink file="libheif" label={t.license} />
     </>
   );
 }

@@ -146,7 +146,7 @@ The idea does real work. One hundred bubbles stand for the whole file, and compr
 
 The site name is not final, so nothing depends on it. The marks, the rules and the bubbles are the identity.
 
-The home page and the four image tools are built. PDF merge and the GPA calculator are approved as mockups in `docs/design/approved/`, and this file marks their parts **approved, not built**.
+The home page, the four image tools and the two PDF tools are built. The GPA calculator is approved as a mockup in `docs/design/approved/`, and this file marks its parts **approved, not built**.
 
 **Key Characteristics:**
 
@@ -297,12 +297,12 @@ The same circle does different jobs, so its size, its content and its fill alway
 |---|---|---|---|---|---|
 | **Choice** | Pick one option from a few | Empty, label below | 28px, 34px wide | It is chosen | Built |
 | **Letter** | Name one answer on the home page | أ, ب, ج or A, B, C | 38px, 48px wide | Hover, focus and press | Built |
-| **Order** | Show and change a file's place | 1, 2, 3 | 38px, 48px wide | Only while the file is dragged | Approved, not built |
+| **Order** | Show and change a file's place | 1, 2, 3 | 38px, 48px wide | Only while the file is dragged | Built |
 | **Grade** | Pick a grade, then show it | A, B+, C | 46px, 38px in a closed row | It is chosen, and always in a closed row | Approved, not built |
 | **Quantity** | Show one percent | Empty | As wide as the grid allows | That percent is there | Built |
 
 - **Choice bubbles** are native radio buttons. The label sits outside the circle and turns bold when chosen, and the bubble and label together are the touch target. Use them for up to four short options, or five or six when each is as short as "4:3".
-- **Order bubbles** are not a choice. They stay outlined, because a position is not an answer. A file moves by dragging or with 44px arrow buttons, and every bubble renumbers at once. Removing a file needs an undo.
+- **Order bubbles** are not a choice. They stay outlined, because a position is not an answer. See "Ordered list".
 - **Grade bubbles** are also radio buttons, but the grade is inside the circle, as on a real sheet, so the circle itself is the 46px touch target. A finished course closes to one row with its filled 38px bubble. Tapping the row opens the choices. Removing a course needs an undo.
 - **Quantity bubbles** are never touched. They are hidden from screen readers, and the same fact stands in text.
 
@@ -320,7 +320,7 @@ One hundred bubbles, one percent each: 20 in a row on phones, 25 on wide screens
 - a result above the wanted size, with the extra in amber
 - a file above a limit, with the extra in red after a red line
 
-**Do not use it** when nothing is measured yet, for a score, a count of pages or files, a step in a process, a loading state without a real percent, or decoration. PDF merge and the GPA calculator have no grid for this reason.
+**Do not use it** when nothing is measured yet, for a score, a count of pages or files, a step in a process, a loading state without a real percent, or decoration. PDF merge and the GPA calculator have no grid for this reason, so merging shows its percent as a figure only.
 
 Round to whole percents, but never show a file as nothing: one bubble always stays. When that bubble stands for less than 1%, the caption says the true value, such as "أقل من 1%". Round the wanted size down, never in our favor.
 
@@ -345,6 +345,23 @@ The same steps as for one image, with a ruled list below the buttons. The main b
 - **Cancel:** finished images stay. The bar is a warning that says how many are ready, and a second button compresses the rest.
 - **Problems:** one bad image never stops the others. A problem that would stop every image, such as a lost connection, is shown once in the red bar.
 - **ZIP:** the main button when at least two images are ready and one of them was compressed. It also holds the originals that were kept, and the page says so.
+
+### Ordered list
+
+Files, pages or images whose order the student decides. One list for all tools.
+
+- **Row:** the order bubble, a grip, the name or a picture, then 44px buttons for up, down and remove. On phones the grip and the buttons stand in a second line.
+- **Moving:** dragging by the grip, or the arrows. Every bubble renumbers at once. After an arrow, the focus stays on it, and a screen reader hears the new place. The rest of the row scrolls the page as usual.
+- **Removing** needs no question, because one line with "تراجع" brings it back to its place. It can be used once for each removal.
+- **Pictures** are 88px at most and lie in a square, so turning one moves nothing else. They are only there to recognise a page.
+- **Main button:** below the list for whole files, as in the mockup. Above it for pages and images, because those lists have no end.
+- **Refused files** leave the list, so its numbers stay true. They stand beside it with the reason, and the others can still be used.
+
+### PDF files
+
+- Before merging, the page says what the new file loses, such as a signature, and names the files by their numbers. The result says it again.
+- "1-3, 7" is a typed field like the others. It keeps only those pages, in that order.
+- The result shows two figures, pages and size, because the student needs both. This is the one exception to one figure on a screen.
 
 ### Home answers
 

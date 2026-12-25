@@ -95,5 +95,11 @@ Arabic is designed first, not mirrored from English:
 - `<wbr>` breaks a line even inside `whitespace-nowrap`.
 - Chrome clips an Arabic placeholder below the line and ignores its line height. Use `placeholder:overflow-visible`.
 - iPhone photos in HEIC are Display P3. `libheif` gives the raw numbers, so tell the browser the color space, or the colors turn pale.
+- PDF.js needs the `legacy` build for our oldest browsers. Its workers are imported with `?worker&url`, because not every host serves `.mjs` as JavaScript.
+- Packages that load later or only in a worker belong in `optimizeDeps.include` in `vite.config.ts`.
+- pdf-lib copies everything that a page leads to. Without `detachPages`, a deleted page stays hidden in the new file.
+- pdf-lib tries every byte of a file that has no PDF objects, about 20 seconds for each MB. Check the start of the file first.
+- An element loses the pointer when React moves it in the page. While dragging, the list holds the pointer, not the row.
+- After an update of pdf-lib or pdfjs-dist, run `node scripts/pdf-licenses.mjs`.
 - New image tools start from `app/tools/shared/image-batch-tool.tsx`. `image-crop` and `image-compress` have steps of their own.
 - Do not trim the font files to the characters in our own text. Students type course names and choose files with any name.

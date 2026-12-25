@@ -40,6 +40,7 @@ const aboutQualityAr = (quality: QualityChoice, size: string) =>
 
 const ar = {
   ...common.ar,
+  credits: "ملف PDF تكتبه مكتبة pdf-lib، برخصة MIT.",
   page: "شكل الصفحة",
   pageNames: pageNamesAr,
   aboutPage: aboutPageAr,
@@ -83,6 +84,7 @@ export type PdfText = typeof ar;
 
 const en: PdfText = {
   ...common.en,
+  credits: "The PDF is written with pdf-lib, under the MIT license.",
   page: "Page",
   pageNames: {
     "a4-margins": "A4 with margins",

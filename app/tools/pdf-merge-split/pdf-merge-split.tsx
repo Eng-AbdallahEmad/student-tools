@@ -7,6 +7,7 @@ import { ToolStage } from "../../components/tool-stage";
 import { getMessages } from "../../i18n/messages";
 import { formatBytes } from "../../site/format-bytes";
 import type { ToolData } from "../load-tool";
+import { LicenseLink } from "../shared/credits-link";
 import { goBack, remember, type Remembered } from "../shared/earlier";
 import { FirstChoice, ProgressFigure } from "../shared/image-panels";
 import { Caption } from "../shared/image-parts";
@@ -380,7 +381,15 @@ export function PdfMergeSplit({ tool }: { tool: ToolData }) {
     state.name === "done" ||
     (state.name === "files" && state.files.refused.length === 0);
   return (
-    <ToolPage tool={tool} ads={ads}>
+    <ToolPage
+      tool={tool}
+      ads={ads}
+      credits={
+        <>
+          {t.credits} <LicenseLink file="pdf-tools" label={t.license} />
+        </>
+      }
+    >
       <ToolStage state={state.name} announcement={announcement()}>
         {panel()}
       </ToolStage>

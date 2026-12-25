@@ -44,7 +44,7 @@ If Claude gets the same thing wrong twice, stop correcting. Use `/rewind` or `/c
 - [x] 02 Design direction
 - [x] 03 Tool shell + image compress
 - [x] 04 Image crop, resize, convert
-- [ ] 05 PDF merge/split + images to PDF
+- [x] 05 PDF merge/split + images to PDF
 - [ ] 06 GPA calculator
 - [ ] 07 Video compress
 - [ ] 08 Content, SEO, legal pages
@@ -180,6 +180,12 @@ Test range parsing, page order, rotation, an encrypted file and a 100-page file.
 
 **You check:** merge real Arabic lecture notes. The text must look identical to the originals.
 
+**Decided:** `pdf-lib` 1.17.1 (MIT) copies the pages, and `pdfjs-dist` 6.5.438 (Apache-2.0) draws the small pictures. The notice is `public/licenses/pdf-tools.txt`, and a test keeps it up to date.
+
+- **Limits:** 50 MB and 500 pages for all PDF files together, and 100 images for one PDF, in `app/tools/shared/pdf-limits.ts`. They are a cautious choice, not measured on phones.
+- **Lost in a new file:** bookmarks, and a valid signature. Form fields become fixed, with what was typed in them. The page says so before the work.
+- **Images to PDF:** every image becomes a new JPG of 1 MB or less ("clearer") or 250 KB or less ("smaller file"), as far as it stays readable. This also takes out the place and time that a camera writes into a photo.
+
 ## 06 GPA calculator
 
 ```text
@@ -287,5 +293,8 @@ Decide after launch, from what students ask for.
 - Browsers inside apps such as Facebook may block downloads of files that the page made. Check on a phone before the launch.
 - Batch 09: check if the host adds a trailing slash (`/ar` to `/ar/`). If it does, use that form in links and canonical URLs, to avoid a redirect on every page load.
 - Batch 09: the host must serve `.mjs` files as JavaScript, or HEIC photos do not open. Check it on the real host.
-- Batch 08: link to `/licenses/libheif.txt` from the terms page too.
+- Batch 08: link to `/licenses/libheif.txt` and `/licenses/pdf-tools.txt` from the terms page too.
+- PDF: split into several files at once, as a ZIP. Now a student takes out one group of pages at a time.
+- PDF: a large view of one page, for pages that look alike in the small pictures.
+- PDF: keep the bookmarks of the original files.
 - Add `eslint-plugin-jsx-a11y` when it supports ESLint 10.

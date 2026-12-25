@@ -113,6 +113,43 @@ test("the ZIP code and the HEIC decoder load only when they are needed", async (
   expect(await resize("iphone.heic")).toEqual(["libheif"]);
 });
 
+test("the PDF tools work in the real build, and load PDF.js late", async ({
+  page,
+}) => {
+  const library: string[] = [];
+  page.on("request", (request) => {
+    if (/\/pdf(\.|-[\w-]{8}\.js)/.test(request.url()))
+      library.push(request.url());
+  });
+  await page.goto(toolPath("ar", "pdf-merge-split"), {
+    waitUntil: "networkidle",
+  });
+  await page
+    .locator("main input[type=file]")
+    .setInputFiles([
+      "e2e/fixtures/pdf/arabic.pdf",
+      "e2e/fixtures/pdf/hundred.pdf",
+    ]);
+  await page.getByRole("button", { name: "دمج ملفين" }).click();
+  await expect(page.getByRole("heading", { name: "الملف جاهز" })).toBeVisible();
+  expect(library).toEqual([]);
+  await page.getByRole("button", { name: "تغيير الترتيب" }).click();
+  await page.getByRole("button", { name: "اختيار الصفحات وترتيبها" }).click();
+  await expect(page.locator("[data-thumbnail] canvas").first()).toBeVisible();
+  expect(library.length).toBeGreaterThan(0);
+
+  await page.goto(toolPath("ar", "images-to-pdf"), {
+    waitUntil: "networkidle",
+  });
+  await page
+    .locator("main input[type=file]")
+    .setInputFiles("e2e/fixtures/photo.jpg");
+  await page.getByRole("button", { name: "إنشاء PDF من صورة واحدة" }).click();
+  await expect(
+    page.getByRole("heading", { name: "ملف PDF جاهز" }),
+  ).toBeVisible();
+});
+
 test("a HEIC photo opens in the real build", async ({ page }) => {
   await page.goto(toolPath("ar", "image-convert"), {
     waitUntil: "networkidle",

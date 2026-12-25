@@ -52,7 +52,11 @@ const RowPicture = memo(function RowPicture({
   return (
     <PictureBox boxRef={box} width={width} height={height} turns={turns}>
       {picture && near ? (
-        <BlobImage blob={picture.blob} alt="" className="size-full" />
+        <BlobImage
+          blob={picture.blob}
+          alt=""
+          className="absolute inset-0 size-full"
+        />
       ) : (
         <Icon name="image" />
       )}

@@ -10,17 +10,31 @@ import {
 /** Moves to the next line as one piece, and breaks only if it fills a line. */
 const together = "inline-block max-w-full";
 
+/** Not inside "v2.1" or between a bracket and its word. */
+const canBreak = (before: string | undefined, after: string) =>
+  before !== undefined && !/[.([]$/.test(before) && !/^[.,)\]]/.test(after);
+
 function Name({ text, oneLine }: { text: string; oneLine?: boolean }) {
-  return nameRuns(text).map(({ text: run, keep, ltr }, index) => (
+  return nameRuns(text).map(({ text: run, keep, ltr }, index, runs) => (
     <Fragment key={index}>
       {/* Breaks a line even where the rest of the text may not wrap. */}
-      {index > 0 && !oneLine && <wbr />}
+      {!oneLine && canBreak(runs[index - 1]?.text, run) && <wbr />}
       {ltr ? (
         <bdi dir="ltr" className={oneLine ? "whitespace-nowrap" : together}>
           {run}
         </bdi>
       ) : keep ? (
-        <span className={oneLine ? "whitespace-nowrap" : together}>{run}</span>
+        <span
+          className={
+            oneLine
+              ? "whitespace-nowrap"
+              : /[_-]/.test(run)
+                ? together
+                : undefined
+          }
+        >
+          {run}
+        </span>
       ) : oneLine ? (
         run
       ) : (

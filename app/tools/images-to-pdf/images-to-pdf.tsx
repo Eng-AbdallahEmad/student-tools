@@ -14,6 +14,7 @@ import { getMessages } from "../../i18n/messages";
 import { formatBytes } from "../../site/format-bytes";
 import { runCompress } from "../image-compress/run";
 import type { ToolData } from "../load-tool";
+import { LicenseLink } from "../shared/credits-link";
 import { goBack, remember, type Remembered } from "../shared/earlier";
 import { mayPass, type Problem, type SavedImage } from "../shared/image-file";
 import {
@@ -512,7 +513,16 @@ export function ImagesToPdf({ tool }: { tool: ToolData }) {
     state.name === "done" ||
     (state.name === "chosen" && state.images.refused.length === 0);
   return (
-    <ToolPage tool={tool} ads={ads} credits={<DecoderCredits t={t} />}>
+    <ToolPage
+      tool={tool}
+      ads={ads}
+      credits={
+        <>
+          <DecoderCredits t={t} /> <br />
+          {t.credits} <LicenseLink file="pdf-tools" label={t.license} />
+        </>
+      }
+    >
       <ToolStage state={state.name} announcement={announcement()}>
         {panel()}
       </ToolStage>

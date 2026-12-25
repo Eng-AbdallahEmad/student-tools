@@ -1,6 +1,6 @@
 # Fixtures
 
-`make.mjs` makes every file here except `iphone.heic`. Those files are drawn by code, and nothing in them is real.
+`make.mjs` makes every file here except `iphone.heic`, and `pdf/make.mjs` makes the PDF files. All of them are drawn by code, and nothing in them is real.
 
 ## iphone.heic
 

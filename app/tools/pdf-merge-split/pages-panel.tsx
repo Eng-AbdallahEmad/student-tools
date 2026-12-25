@@ -67,6 +67,7 @@ function RangeField({
           id={id}
           type="text"
           autoComplete="off"
+          spellCheck={false}
           dir="ltr"
           value={typed}
           placeholder="1-3, 7"

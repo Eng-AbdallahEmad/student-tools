@@ -89,10 +89,8 @@ interface RowProps<Item> extends Parts<Item> {
   onGrab: (event: PointerEvent, key: Key) => void;
 }
 
-const plain =
-  "grid-cols-[2.375rem_minmax(0,1fr)] desk:grid-cols-[3rem_2.75rem_minmax(0,1fr)_auto]";
-const withPicture =
-  "grid-cols-[2.375rem_88px_minmax(0,1fr)] desk:grid-cols-[3rem_2.75rem_88px_minmax(0,1fr)_auto]";
+const plain = "desk:grid-cols-[3rem_2.75rem_minmax(0,1fr)_auto]";
+const withPicture = "desk:grid-cols-[3rem_2.75rem_88px_minmax(0,1fr)_auto]";
 
 function PlainRow<Item>({
   t,
@@ -113,21 +111,56 @@ function PlainRow<Item>({
 }: RowProps<Item>) {
   // One row has no order that could change.
   const alone = isFirst && isLast;
+  const content = (
+    <div className="min-w-0 self-center desk:order-1">{children(item)}</div>
+  );
+  const controls = (
+    <div className="flex min-w-0 flex-wrap items-center justify-between desk:order-2 desk:gap-x-6">
+      {meta && (
+        <div
+          className={`min-w-0 text-note text-ink-quiet desk:text-small ${picture ? "hidden desk:block" : ""}`}
+        >
+          {meta(item)}
+        </div>
+      )}
+      <div className="ms-auto -me-2.5 flex flex-wrap justify-end">
+        {tools?.(item, name)}
+        {!alone && (
+          <>
+            <IconButton
+              icon="arrowUp"
+              label={t.moveUp(name)}
+              data-move="up"
+              disabled={isFirst}
+              onClick={() => onStep(key, "up")}
+            />
+            <IconButton
+              icon="arrowDown"
+              label={t.moveDown(name)}
+              data-move="down"
+              disabled={isLast}
+              onClick={() => onStep(key, "down")}
+            />
+          </>
+        )}
+        <IconButton
+          icon="close"
+          label={t.remove(name)}
+          onClick={() => onRemove(key)}
+        />
+      </div>
+    </div>
+  );
   return (
     <li
-      className={`grid gap-x-3 border-line [counter-increment:place] py-2 not-first:border-t-[1.5px] desk:items-center desk:gap-x-2.5 ${picture ? withPicture : plain} ${held ? "bg-tint" : ""}`}
+      className={`grid grid-cols-[2.375rem_minmax(0,1fr)] gap-x-3 border-line [counter-increment:place] py-2 not-first:border-t-[1.5px] desk:items-center desk:gap-x-2.5 ${picture ? withPicture : plain} ${held ? "bg-tint" : ""}`}
     >
       {/* CSS counts the rows, so a move or a removal draws no other row again. */}
       <span
         aria-hidden="true"
         className={`figure grid size-9.5 place-items-center rounded-full border-2 leading-none before:content-[counter(place)] ${dense ? "text-note desk:text-body" : "text-lead desk:text-title"} desk:size-12 ${held ? "border-pencil bg-pencil text-ground" : "border-line text-line"}`}
       />
-      {picture && (
-        <div className="row-span-2 desk:order-1 desk:row-span-1">
-          {picture(item)}
-        </div>
-      )}
-      <div className="min-w-0 self-center desk:order-1">{children(item)}</div>
+      {!picture && content}
       {/* The grip is for fingers and the mouse. The arrows do the same for
           everybody, so it is not in the way of the keyboard. */}
       {alone ? (
@@ -137,46 +170,23 @@ function PlainRow<Item>({
           aria-hidden="true"
           data-grip
           onPointerDown={(event) => onGrab(event, key)}
-          className="grid size-11 touch-none place-items-center text-line select-none -ms-1 cursor-grab desk:ms-0"
+          className={`grid size-11 touch-none place-items-center text-line select-none -ms-1 cursor-grab desk:ms-0 ${picture ? "row-start-2 desk:row-auto" : ""}`}
         >
           <Icon name="grip" />
         </span>
       )}
-      <div className="flex min-w-0 flex-wrap items-center justify-between desk:order-2 desk:gap-x-6">
-        {meta && (
-          <div
-            className={`min-w-0 text-note text-ink-quiet desk:text-small ${picture ? "hidden desk:block" : ""}`}
-          >
-            {meta(item)}
+      {picture ? (
+        // With large text, the words and the buttons move below the picture.
+        <div className="col-start-2 row-span-2 row-start-1 flex min-w-0 flex-wrap items-center gap-x-3 desk:contents">
+          <div className="desk:order-1">{picture(item)}</div>
+          <div className="min-w-0 flex-1 basis-33 desk:contents">
+            {content}
+            {controls}
           </div>
-        )}
-        <div className="ms-auto -me-2.5 flex flex-wrap justify-end">
-          {tools?.(item, name)}
-          {!alone && (
-            <>
-              <IconButton
-                icon="arrowUp"
-                label={t.moveUp(name)}
-                data-move="up"
-                disabled={isFirst}
-                onClick={() => onStep(key, "up")}
-              />
-              <IconButton
-                icon="arrowDown"
-                label={t.moveDown(name)}
-                data-move="down"
-                disabled={isLast}
-                onClick={() => onStep(key, "down")}
-              />
-            </>
-          )}
-          <IconButton
-            icon="close"
-            label={t.remove(name)}
-            onClick={() => onRemove(key)}
-          />
         </div>
-      </div>
+      ) : (
+        controls
+      )}
     </li>
   );
 }

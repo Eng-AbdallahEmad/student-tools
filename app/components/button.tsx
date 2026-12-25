@@ -11,7 +11,7 @@ import { Icon, type IconName } from "./icon";
 type Variant = "primary" | "secondary" | "caution" | "row";
 
 const shape =
-  "flex items-center justify-center gap-2.5 rounded-full text-center font-bold cursor-pointer " +
+  "flex items-center justify-center gap-2.5 rounded-full text-center font-bold cursor-pointer touch-manipulation " +
   "transition-[background-color,transform] active:scale-[0.985] motion-reduce:active:scale-100";
 
 const variants: Record<Variant, string> = {

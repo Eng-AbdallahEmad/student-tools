@@ -85,6 +85,34 @@ test("the HEIC decoder is its own file, unmodified, with its license", () => {
   expect(read("licenses/libheif.txt")).toContain("LESSER GENERAL PUBLIC");
 });
 
+test("the ZIP code and the HEIC decoder load only when they are needed", async ({
+  page,
+}) => {
+  const loaded: string[] = [];
+  page.context().on("request", (request) => {
+    const part = /client-zip|libheif/.exec(request.url());
+    if (part) loaded.push(part[0]);
+  });
+  const resize = async (...names: string[]) => {
+    await page.goto(toolPath("en", "image-resize"), {
+      waitUntil: "networkidle",
+    });
+    await page
+      .locator("main input[type=file]")
+      .setInputFiles(names.map((name) => join("e2e/fixtures", name)));
+    await page.getByRole("radio", { name: "50%" }).check();
+    await page.getByRole("button", { name: /^Resize / }).click();
+    await page
+      .getByRole("button", { name: /^Download/ })
+      .first()
+      .waitFor();
+    return loaded.splice(0);
+  };
+  expect(await resize("photo.jpg")).toEqual([]);
+  expect(await resize("photo.jpg", "iphone.jpg")).toEqual(["client-zip"]);
+  expect(await resize("iphone.heic")).toEqual(["libheif"]);
+});
+
 test("a HEIC photo opens in the real build", async ({ page }) => {
   await page.goto(toolPath("ar", "image-convert"), {
     waitUntil: "networkidle",

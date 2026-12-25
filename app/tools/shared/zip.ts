@@ -1,5 +1,3 @@
-import { downloadZip } from "client-zip";
-
 import { splitExtension } from "../../components/split-file-name";
 import { splitLetters } from "../../site/split-letters";
 
@@ -52,13 +50,23 @@ export function zipNames(names: string[]): string[] {
   });
 }
 
+/** Only a page with several images needs it, so only that page loads it. */
+const load = () => import("client-zip");
+
+/**
+ * Loads it while the images are worked on, so a connection that is lost after
+ * that does not matter. If it fails here, makeZip tries again and reports it.
+ */
+export const loadZip = () => void load().catch(() => {});
+
 /**
  * One ZIP with all files. Images are already compressed, so the ZIP only holds
  * them together. It fails when a file can no longer be read.
  */
-export function makeZip(entries: ZipEntry[]): Promise<Blob> {
+export async function makeZip(entries: ZipEntry[]): Promise<Blob> {
   const names = zipNames(entries.map(({ name }) => name));
   const now = new Date();
+  const { downloadZip } = await load();
   return downloadZip(
     entries.map(({ blob }, index) => ({
       name: names[index],

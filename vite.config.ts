@@ -18,5 +18,11 @@ export default defineConfig(({ command }) => {
     resolve: {
       tsconfigPaths: true,
     },
+    // Development only. Packages that load later with import("…"), or an open
+    // page gets "504 (Outdated Optimize Dep)" for them. Not libheif-js: it has
+    // to stay a separate, unmodified file (see app/tools/shared/open-photo.ts).
+    optimizeDeps: {
+      include: ["client-zip"],
+    },
   };
 });

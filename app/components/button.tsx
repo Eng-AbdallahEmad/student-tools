@@ -9,8 +9,9 @@ const shape =
   "transition-[background-color,transform] active:scale-[0.985] motion-reduce:active:scale-100";
 
 const variants: Record<Variant, string> = {
+  // The clear border becomes visible in high-contrast mode, where fills are lost.
   primary:
-    "min-h-14 px-4.5 py-2 text-lead bg-action text-on-action hover:bg-action-strong desk:min-w-65",
+    "border-2 border-transparent min-h-14 px-4 py-1.5 text-lead bg-action text-on-action hover:bg-action-strong desk:min-w-65",
   secondary:
     "min-h-12 px-5 py-2 border-2 border-line bg-ground hover:bg-tint desk:min-h-14 desk:px-7",
   // For actions with a cost the student has to accept, never the main action.
@@ -68,6 +69,8 @@ export function FileButton({
         className="absolute inset-0 size-full cursor-pointer opacity-0"
         onChange={(event) => {
           const files = [...(event.currentTarget.files ?? [])];
+          // Without this, choosing the same file again does nothing.
+          event.currentTarget.value = "";
           if (files.length > 0) onFiles?.(files);
         }}
       />

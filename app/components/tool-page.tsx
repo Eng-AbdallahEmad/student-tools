@@ -44,7 +44,7 @@ export function ToolPage({
             <h2 className="heading text-title desk:text-title-lg">
               {t.tool.stepsHeading}
             </h2>
-            <ol className="grid gap-2">
+            <ol role="list" className="grid gap-2">
               {text.steps.map((step, index) => (
                 <li key={step} className="flex gap-2.5">
                   <StepNumber>{index + 1}</StepNumber>
@@ -59,7 +59,7 @@ export function ToolPage({
             <h2 className="heading text-title desk:text-title-lg">
               {t.tool.relatedHeading}
             </h2>
-            <ul className="flex flex-wrap gap-x-6">
+            <ul role="list" className="flex flex-wrap gap-x-6">
               {related.map(({ slug, name }) => (
                 <li key={slug}>
                   <PageLink

@@ -11,18 +11,33 @@ export function targetBubbles(
   return Math.min(100, Math.floor((targetBytes / originalBytes) * 100));
 }
 
+export interface ResultShare {
+  /** Bubbles to draw: at least one, even for less than 1%. */
+  left: number;
+  /** How many of those are above the target. */
+  over: number;
+  smallerBy: number;
+  /** One bubble stands for less than 1%, so the caption must say so. */
+  underOne: boolean;
+}
+
 /** What is left of the original, and how much of that is above the target. */
 export function resultBubbles(sizes: {
   original: number;
   result: number;
   target: number;
-}): { left: number; over: number; smallerBy: number } {
+}): ResultShare {
   const left = percent(sizes.result, sizes.original);
   const missed = sizes.result > sizes.target;
   const over = missed
     ? Math.max(1, left - targetBubbles(sizes.target, sizes.original))
     : 0;
-  return { left, over, smallerBy: 100 - left };
+  return {
+    left,
+    over,
+    smallerBy: 100 - left,
+    underOne: sizes.result < sizes.original * 0.01,
+  };
 }
 
 /** Bubbles above the limit, up to three more rows on a phone. */

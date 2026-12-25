@@ -8,13 +8,13 @@ const MB = 1024 * KB;
 test("a result under the target has no bubbles over it", () => {
   expect(
     resultBubbles({ original: 4.8 * MB, result: 463 * KB, target: 500 * KB }),
-  ).toEqual({ left: 9, over: 0, smallerBy: 91 });
+  ).toEqual({ left: 9, over: 0, smallerBy: 91, underOne: false });
 });
 
 test("a missed target shows how much is over it", () => {
   expect(
     resultBubbles({ original: 6.2 * MB, result: 312 * KB, target: 200 * KB }),
-  ).toEqual({ left: 5, over: 2, smallerBy: 95 });
+  ).toEqual({ left: 5, over: 2, smallerBy: 95, underOne: false });
 });
 
 test("a missed target always shows at least one bubble over it", () => {

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Actions, Button, FileButton } from "../../components/button";
 import { ChoiceBubbles } from "../../components/choice-bubbles";
+import { DropArea } from "../../components/drop-area";
 import { FileName } from "../../components/file-name";
 import { Icon } from "../../components/icon";
 import { QuantityGrid } from "../../components/quantity-grid";
@@ -34,22 +35,6 @@ function Size({ bytes }: { bytes: number }) {
 
 function Caption({ children }: { children: ReactNode }) {
   return <p className="text-note text-ink-quiet desk:text-small">{children}</p>;
-}
-
-/** The four black squares that a scanner uses to find an answer sheet. */
-function CornerMarks() {
-  return [
-    "top-3 start-3",
-    "top-3 end-3",
-    "bottom-3 start-3",
-    "bottom-3 end-3",
-  ].map((corner) => (
-    <span
-      key={corner}
-      aria-hidden="true"
-      className={`absolute hidden size-4 bg-ink desk:block ${corner}`}
-    />
-  ));
 }
 
 function FileLine({ file, danger }: { file: ImageFile; danger?: boolean }) {
@@ -127,21 +112,11 @@ export function EmptyPanel({
     <>
       <SizeQuestion t={t} />
       <NumberedSection number={2} title={t.images}>
-        <div
-          className="grid desk:min-h-57.5 desk:place-content-center desk:justify-items-center desk:gap-4 desk:relative desk:bg-tint"
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            event.preventDefault();
-            const files = [...event.dataTransfer.files];
-            if (files.length > 0) onFiles?.(files);
-          }}
-        >
-          <CornerMarks />
-          <p className="hidden text-title font-bold desk:block">{t.drop}</p>
+        <DropArea label={t.drop} onFiles={onFiles}>
           <FileButton icon="image" accept={accept} multiple onFiles={onFiles}>
             {t.choose}
           </FileButton>
-        </div>
+        </DropArea>
         <p className="flex gap-2 text-note desk:hidden">
           <span className="mt-0.5 text-line">
             <Icon name="device" small />
@@ -250,7 +225,7 @@ export function DonePanel({
   onAnother,
 }: ResultProps & { onAnother?: () => void }) {
   const t = compressText[locale];
-  const { left, smallerBy } = resultBubbles({
+  const share = resultBubbles({
     original: file.bytes,
     result: resultBytes,
     target: targetBytes,
@@ -263,8 +238,8 @@ export function DonePanel({
         <Icon name="check" />
         {t.met(formatBytes(targetBytes))}
       </p>
-      <QuantityGrid filled={left} erasing />
-      <Caption>{t.left(left, smallerBy)}</Caption>
+      <QuantityGrid filled={share.left} erasing />
+      <Caption>{t.left(share)}</Caption>
       <Actions>
         <Button icon="download" onClick={onDownload}>
           {t.download}
@@ -287,7 +262,7 @@ export function TargetMissedPanel({
   onGoSmaller,
 }: ResultProps & { onGoSmaller?: () => void }) {
   const t = compressText[locale];
-  const { left, over } = resultBubbles({
+  const share = resultBubbles({
     original: file.bytes,
     result: resultBytes,
     target: targetBytes,
@@ -299,8 +274,12 @@ export function TargetMissedPanel({
       <p className="font-bold text-warning desk:text-lead">
         {t.wanted(formatBytes(targetBytes))}
       </p>
-      <QuantityGrid filled={left - over} over={over} erasing />
-      <Caption>{t.missedWhy(left, left - over)}</Caption>
+      <QuantityGrid
+        filled={share.left - share.over}
+        over={share.over}
+        erasing
+      />
+      <Caption>{t.missedWhy(share)}</Caption>
       <Actions>
         <Button icon="download" onClick={onDownload}>
           {t.downloadSize(formatBytes(resultBytes))}

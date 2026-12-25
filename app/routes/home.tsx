@@ -146,6 +146,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       </div>
 
       <ol
+        role="list"
         className="border-t-2 border-line desk:grid desk:auto-cols-fr desk:grid-flow-col desk:grid-rows-[repeat(var(--rows),auto)]"
         style={{ "--rows": rows } as React.CSSProperties}
       >
@@ -178,7 +179,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         >
           {t.home.studyHeading}
         </h2>
-        <ul className="desk:grid desk:grid-cols-3">
+        <ul role="list" className="desk:grid desk:grid-cols-3">
           {studyTools.map((tool) => (
             <li
               key={tool.slug}

@@ -78,7 +78,7 @@ test("problems are announced, and progress has a value", async ({ page }) => {
 test("adverts never appear while working or after an error", async ({
   page,
 }) => {
-  const adverts = page.getByRole("complementary", { name: "إعلان" });
+  const adverts = page.locator("[data-ad-slot]");
   for (const state of ["working", "error"] as const) {
     await page.goto(previewUrl + previewPath("ar", state));
     await expect(adverts).toHaveCount(0);
@@ -99,4 +99,39 @@ test("a long file name is shortened for the eye, not for screen readers", async 
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator("bdi[aria-hidden]:visible")).toHaveText(name);
+});
+
+test("the choice and the main button are visible in high-contrast mode", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto(previewUrl + toolPath("ar", "image-compress"));
+  // High contrast removes our fills, so the browser must draw the radio itself.
+  await expect(page.getByRole("radio").first()).toHaveCSS("appearance", "auto");
+  await expect(page.locator("main label:has([type=file])")).toHaveCSS(
+    "border-top-width",
+    "2px",
+  );
+});
+
+test("the drop area answers a drag, and a near miss keeps the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(previewUrl + toolPath("ar", "image-compress"), {
+    waitUntil: "networkidle",
+  });
+  const area = page.locator("div", { hasText: /^إفلات الصور هنا/ }).last();
+
+  await area.dispatchEvent("dragenter");
+  await expect(area).toHaveAttribute("data-over", "true");
+  await area.dispatchEvent("dragleave");
+  await expect(area).not.toHaveAttribute("data-over");
+
+  const opened = await page.evaluate(() =>
+    document.body.dispatchEvent(
+      new DragEvent("drop", { bubbles: true, cancelable: true }),
+    ),
+  );
+  expect(opened).toBe(false);
 });

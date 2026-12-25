@@ -30,7 +30,7 @@ export function ChoiceBubbles({
             value={value}
             defaultChecked={value === defaultValue}
             onChange={() => onChange?.(value)}
-            className="size-7 cursor-pointer appearance-none rounded-full border-2 border-line bg-ground transition-colors group-hover:bg-erased checked:border-pencil checked:bg-pencil group-hover:checked:bg-pencil desk:size-8.5"
+            className="size-7 forced-colors:appearance-auto cursor-pointer appearance-none rounded-full border-2 border-line bg-ground transition-colors group-hover:bg-erased checked:border-pencil checked:bg-pencil group-hover:checked:bg-pencil desk:size-8.5"
           />
           <span>{label}</span>
         </label>

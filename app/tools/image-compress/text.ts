@@ -1,5 +1,6 @@
 import { ltr } from "../../i18n/bidi";
 import type { Localized } from "../../i18n/locales";
+import type { ResultShare } from "./quantity";
 
 function bubblesAr(count: number): string {
   if (count === 1) return "دائرة واحدة";
@@ -31,16 +32,26 @@ const ar = {
   after: "بعد",
   done: "الصورة جاهزة",
   met: (size: string) => `أقل من ${ltr(size)}، كما هو مطلوب`,
-  left: (count: number, smallerBy: number) =>
-    `بقيت ${bubblesAr(count)} من 100: الصورة أصغر بنسبة ${ltr(`${smallerBy}%`)}.`,
+  left: ({ left, smallerBy, underOne }: ResultShare) => {
+    if (underOne) {
+      return `بقي أقل من ${ltr("1%")} من حجم الصورة، وتمثله دائرة واحدة.`;
+    }
+    if (smallerBy === 0) return `الصورة أصغر بأقل من ${ltr("1%")}.`;
+    return `بقيت ${bubblesAr(left)} من 100: الصورة أصغر بنسبة ${ltr(`${smallerBy}%`)}.`;
+  },
   download: "تنزيل الصورة",
   downloadSize: (size: string) => `تنزيل الصورة، ${ltr(size)}`,
   another: "ضغط صورة أخرى",
   unchanged: "الملف الأصلي لم يتغيّر.",
   missed: "الصورة أصغر، لكنها فوق الحجم المطلوب",
   wanted: (size: string) => `المطلوب: أقل من ${ltr(size)}`,
-  missedWhy: (count: number, wanted: number) =>
-    `بقيت ${bubblesAr(count)}، والمطلوب ${wanted === 0 ? "أقل من واحدة" : wanted}. التصغير أكثر من ذلك قد يجعل الكتابة غير مقروءة.`,
+  missedWhy: ({ left, over, underOne }: ResultShare) => {
+    const wanted = left - over;
+    const share = underOne
+      ? `بقي أقل من ${ltr("1%")} من حجم الصورة، ولم يصل إلى الحجم المطلوب.`
+      : `بقيت ${bubblesAr(left)}، والمطلوب ${wanted === 0 ? "أقل من واحدة" : wanted}.`;
+    return `${share} التصغير أكثر من ذلك قد يجعل الكتابة غير مقروءة.`;
+  },
   goSmaller: "تصغير أكثر مع وضوح أقل",
   lower: "هذه النسخة أقل وضوحًا",
   lowerWarning: "قد يصعب قراءة الكتابة الصغيرة.",
@@ -91,16 +102,26 @@ const en: CompressText = {
   after: "After",
   done: "The image is ready",
   met: (size) => `Under ${size}, as requested`,
-  left: (count, smallerBy) =>
-    `${count} of 100 bubbles left: the image is ${smallerBy}% smaller.`,
+  left: ({ left, smallerBy, underOne }) => {
+    if (underOne) {
+      return "Less than 1% of the image size is left, shown as one bubble.";
+    }
+    if (smallerBy === 0) return "The image is less than 1% smaller.";
+    return `${left} of 100 bubbles left: the image is ${smallerBy}% smaller.`;
+  },
   download: "Download image",
   downloadSize: (size) => `Download image, ${size}`,
   another: "Compress another image",
   unchanged: "The original file has not changed.",
   missed: "The image is smaller, but still over the target",
   wanted: (size) => `Target: under ${size}`,
-  missedWhy: (count, wanted) =>
-    `${bubblesEn(count)} left, and the target is ${wanted === 0 ? "less than one" : wanted}. Going smaller may make the writing unreadable.`,
+  missedWhy: ({ left, over, underOne }) => {
+    const wanted = left - over;
+    const share = underOne
+      ? "Less than 1% of the image size is left, but it is still over the target."
+      : `${bubblesEn(left)} left, and the target is ${wanted === 0 ? "less than one" : wanted}.`;
+    return `${share} Going smaller may make the writing unreadable.`;
+  },
   goSmaller: "Make it smaller, with less clarity",
   lower: "This version is less clear",
   lowerWarning: "Small writing may be hard to read.",

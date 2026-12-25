@@ -1,6 +1,11 @@
 import { expect, test } from "vitest";
 
-import { nameRuns, shortenStem, splitExtension } from "./split-file-name";
+import {
+  nameRuns,
+  shortenStem,
+  splitExtension,
+  splitForLine,
+} from "./split-file-name";
 
 test("the extension is separated from the name", () => {
   expect(splitExtension("report.final.pdf")).toEqual({
@@ -39,6 +44,24 @@ test("one endless word is still shortened, without splitting an emoji", () => {
   expect(short).toMatch(/^Start.*….*Final7$/);
   expect(shortenStem("👩‍🎓".repeat(30), 10)).toBe(
     `${"👩‍🎓".repeat(6)}…${"👩‍🎓".repeat(3)}`,
+  );
+});
+
+test.each([
+  ["واجب_1", "واجب_1", ""],
+  ["واجب_الإحصاء_صفحة_1_نهائي", "واجب_الإحصاء_", "صفحة_1_نهائي"],
+  ["Final Project - scan_600dpi", "Final Project - ", "scan_600dpi"],
+  ["WhatsAppImage20261214093512", "WhatsAppImage202612", "14093512"],
+])("%s keeps its end on one line", (stem, start, end) => {
+  expect(splitForLine(stem)).toEqual({ start, end });
+});
+
+test("a cut inside an Arabic word keeps its letters connected", () => {
+  const { start, end } = splitForLine("المستنداتالجامعيةالنهائية");
+  expect(start.endsWith("\u200d")).toBe(true);
+  expect(end.startsWith("\u200d")).toBe(true);
+  expect((start + end).replaceAll("\u200d", "")).toBe(
+    "المستنداتالجامعيةالنهائية",
   );
 });
 

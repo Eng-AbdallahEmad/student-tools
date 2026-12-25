@@ -61,6 +61,36 @@ export function shortenStem(stem: string, max: number): string {
   return `${start.join("")}…${cut ? "" : " "}${end.join("")}`;
 }
 
+const arabicLetter = /[\p{Script=Arabic}\p{M}]/u;
+
+/**
+ * Two parts of a name that has one line. The browser cuts the start when there
+ * is no room, and the end always stays, because it tells versions apart.
+ */
+export function splitForLine(stem: string): { start: string; end: string } {
+  const longestEnd = 12;
+  if (split(stem).length <= longestEnd) return { start: stem, end: "" };
+
+  const words = stem.match(/[^_\- ]+[_\- ]*|^[_\- ]+/g) ?? [stem];
+  let end = "";
+  while (
+    words.length > 1 &&
+    split(words[words.length - 1] + end).length <= longestEnd
+  ) {
+    end = words.pop() + end;
+  }
+  if (end) return { start: words.join(""), end };
+
+  // The last word is too long, so the cut is inside it. The invisible joiner
+  // keeps the shapes of Arabic letters that were connected there.
+  const all = split(stem);
+  end = all.splice(-8).join("");
+  const start = all.join("");
+  return arabicLetter.test(start.slice(-1)) && arabicLetter.test(end[0])
+    ? { start: `${start}\u200d`, end: `\u200d${end}` }
+    : { start, end };
+}
+
 /**
  * Splits a name into runs. A short Latin or digit run must not wrap inside:
  * in a mixed name, a break there changes the order the reader sees. A date or a

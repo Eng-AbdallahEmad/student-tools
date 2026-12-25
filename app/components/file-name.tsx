@@ -1,33 +1,86 @@
 import { Fragment } from "react";
 
-import { nameRuns, shortenStem, splitExtension } from "./split-file-name";
+import {
+  nameRuns,
+  shortenStem,
+  splitExtension,
+  splitForLine,
+} from "./split-file-name";
 
-function Name({ text }: { text: string }) {
+function Name({ text, oneLine }: { text: string; oneLine?: boolean }) {
   return nameRuns(text).map(({ text: run, keep, ltr }, index) => (
     <Fragment key={index}>
-      {index > 0 && <wbr />}
+      {/* Breaks a line even where the rest of the text may not wrap. */}
+      {index > 0 && !oneLine && <wbr />}
       {ltr ? (
         <bdi dir="ltr" className="whitespace-nowrap">
           {run}
         </bdi>
       ) : keep ? (
         <span className="whitespace-nowrap">{run}</span>
-      ) : (
+      ) : oneLine ? (
         run
+      ) : (
+        // Browsers do not break after "_", so they would cut a word instead.
+        (run.match(/[^_]+_*|_+/g) ?? []).map((word, at) => (
+          <Fragment key={at}>
+            {at > 0 && <wbr />}
+            {word}
+          </Fragment>
+        ))
       )}
     </Fragment>
   ));
 }
+
+/** One line in any width. Only the start gets cut, so the end stays visible. */
+function OneLine({ stem }: { stem: string }) {
+  const { start, end } = splitForLine(stem);
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        dir="auto"
+        className="flex min-w-0 whitespace-pre"
+      >
+        <span className="min-w-0 truncate whitespace-pre">
+          <Name text={start} oneLine />
+        </span>
+        {end && (
+          <span className="max-w-full shrink-0 truncate whitespace-pre">
+            <Name text={end} oneLine />
+          </span>
+        )}
+      </span>
+      <bdi className="sr-only">{stem}</bdi>
+    </>
+  );
+}
+
+/** What a phone shows of a name that may wrap. */
+export const phoneStem = (name: string) =>
+  shortenStem(splitExtension(name).stem, 44);
 
 /**
  * A file name of any length and language. The extension has its own box at the
  * start of the line, so mixed names cannot hide it. The name keeps its own
  * direction but starts beside the box.
  */
-export function FileName({ name }: { name: string }) {
+export function FileName({
+  name,
+  fit = "short",
+}: {
+  name: string;
+  /**
+   * short: loses words from its middle and may wrap. row: the same, but wide
+   * screens do not show more of it. line: never wraps, for places above the
+   * main button. whole: nothing is left out.
+   */
+  fit?: "short" | "row" | "line" | "whole";
+}) {
   const { stem, extension } = splitExtension(name);
-  const phone = shortenStem(stem, 44);
-  const wide = shortenStem(stem, 90);
+  const phone = fit === "whole" ? stem : phoneStem(name);
+  const wide = fit === "row" ? phone : shortenStem(stem, 90);
 
   return (
     <span className="flex min-w-0 items-start gap-2 text-small desk:text-body">
@@ -40,7 +93,9 @@ export function FileName({ name }: { name: string }) {
         </bdi>
       )}
       <span className="min-w-0 text-start wrap-anywhere">
-        {phone === stem ? (
+        {fit === "line" ? (
+          <OneLine stem={stem} />
+        ) : phone === stem ? (
           <bdi>
             <Name text={stem} />
           </bdi>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T12:16:26.948Z",
+  "generatedAt": "2026-12-25T12:26:49.405Z",
   "title": "Design System: Student Tools",
   "extensions": {
     "colorMeta": {
@@ -122,11 +122,27 @@
       "description": "Extension first, then the name.",
       "html": "<span class=\"ds-file\" dir=\"rtl\"><bdi dir=\"ltr\">jpg</bdi><span>واجب_الإحصاء</span></span>",
       "css": ".ds-file{display:inline-flex;gap:8px;font:400 15px/1.55 Almarai,sans-serif;color:#24262d}.ds-file bdi{background:#dcf3e6;color:#0b7048;font-weight:700;font-size:14px;padding:0 6px;min-width:40px;text-align:center}"
+    },
+    {
+      "name": "Order Bubble",
+      "kind": "custom",
+      "refersTo": "order-bubble",
+      "description": "A file's place. Outlined, filled only while dragged. Approved, not built.",
+      "html": "<span class=\"ds-order\">1</span><span class=\"ds-order ds-drag\">2</span>",
+      "css": ".ds-order{display:inline-grid;place-items:center;box-sizing:border-box;width:38px;height:38px;margin:4px;border:2px solid #0b7048;border-radius:50%;font:700 17px/1 Alexandria,sans-serif;color:#0b7048}.ds-drag{background:#33353d;border-color:#33353d;color:#fff}"
+    },
+    {
+      "name": "Grade Bubble",
+      "kind": "input",
+      "refersTo": "grade-bubble",
+      "description": "A radio button with the grade inside. Approved, not built.",
+      "html": "<label class=\"ds-grade\"><input type=\"radio\" name=\"ds-g\"><span>A</span></label><label class=\"ds-grade\"><input type=\"radio\" name=\"ds-g\" checked><span>B+</span></label>",
+      "css": ".ds-grade{position:relative;display:inline-block;width:46px;height:46px;margin:4px;cursor:pointer}.ds-grade input{appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;box-sizing:border-box;border:2px solid #0b7048;border-radius:50%;background:#fff}.ds-grade span{position:absolute;inset:0;display:grid;place-items:center;font:700 16px/1 Alexandria,sans-serif;color:#0b7048;pointer-events:none}.ds-grade input:hover{background:#d3e2da}.ds-grade input:checked{background:#33353d;border-color:#33353d}.ds-grade input:checked+span{color:#fff}.ds-grade input:focus-visible{outline:3px solid #24262d;outline-offset:3px}"
     }
   ],
   "narrative": {
     "northStar": "The Answer Sheet",
-    "overview": "Every student in our audience has filled in a machine-read answer sheet: one green printing ink on white, black timing marks down the edge, and round bubbles filled in with a pencil. The site borrows that sheet's order. A tool is a short form with numbered questions, a choice is a bubble, and the result is drawn in the same bubbles.\n\nThe idea does real work. One hundred bubbles stand for the whole file, and compressing it erases them. Everything around that idea stays quiet, because people use these tools in a hurry, on a phone, minutes before a deadline.\n\nThe site name is not final, so nothing depends on it. The marks, the rules and the bubbles are the identity.",
+    "overview": "Every student in our audience has filled in a machine-read answer sheet: one green printing ink on white, black timing marks down the edge, and round bubbles filled in with a pencil. The site borrows that sheet's order. A tool is a short form with numbered questions, a choice is a bubble, and the result is drawn in the same bubbles.\n\nThe idea does real work. One hundred bubbles stand for the whole file, and compressing it erases them. Everything around that idea stays quiet, because people use these tools in a hurry, on a phone, minutes before a deadline.\n\nThe site name is not final, so nothing depends on it. The marks, the rules and the bubbles are the identity.\n\nThe home and image compress pages are built. PDF merge and the GPA calculator are approved as mockups in `docs/design/approved/`, and this file marks their parts **approved, not built**.",
     "keyCharacteristics": [
       "One printing ink (green) on white, and one pencil (graphite) for what the student or the tool filled in.",
       "Black timing marks down the reading edge of every page.",
@@ -137,7 +153,7 @@
     "rules": [
       {
         "name": "The Two Hands Rule",
-        "body": "Green is what the sheet printed. Graphite is what somebody filled in. Never fill a bubble in green.",
+        "body": "Green is what the sheet printed. Graphite is what somebody filled in. Never fill a bubble in green. Amber and red bubbles exist only in the quantity grid.",
         "section": "colors"
       },
       {
@@ -147,7 +163,7 @@
       },
       {
         "name": "The Natural Digits Rule",
-        "body": "Sizes and scores use `figure`, with natural digit widths. Equal-width digits look loose in Alexandria. Never use letter-spacing to fix digits, because it breaks Arabic letters.",
+        "body": "Sizes and scores use `figure`, with natural digit widths. Equal-width digits look loose in Alexandria. Never fix digits with letter-spacing, because it breaks Arabic letters.",
         "section": "typography"
       },
       {
@@ -164,17 +180,21 @@
       "Do put the way back first when an action lowers quality."
     ],
     "donts": [
-      "Don't use letter-spacing, fake bold or italics on Arabic.",
-      "Don't use bubbles for step numbers, bullets or decoration. The file order in PDF merge is the one exception, because the student sets that order.",
-      "Don't add cards, shadows, gradients, icon tiles or pill badges.",
+      "Don't use letter-spacing, fake bold or italics on Arabic, or a display font with an unusual final yeh.",
+      "Don't use bubbles for step numbers, bullets or decoration. Steps have square numbers. Order bubbles are different: the student sets that order.",
+      "Don't show the quantity grid before there is something to measure, or next to choices.",
+      "Don't add cards, shadows, gradients, glass effects, icon tiles or pill badges.",
+      "Don't put a small label above a heading, or center a hero with two buttons.",
+      "Don't use a stock spinner. Show the real percent.",
       "Don't add a second accent color. Brown, amber and red have fixed meanings.",
       "Don't cut a file name at its end. The end tells versions apart.",
+      "Don't promise that a college will accept a file, or that quality is unchanged.",
       "Don't let a placeholder number or sample file reach production."
     ]
   },
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "56ce73ffc6786c7290eaf0866f86ee58d7b00642a7639ae89ecbd3455db535d6"
+    "digest": "1518fb47afb6a8620d6a3a33537eacfe9c5e1892e76ca8a6bf95fd5a540638b5"
   }
 }

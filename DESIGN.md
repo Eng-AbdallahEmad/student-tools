@@ -115,6 +115,18 @@ components:
     size: "28px"
   choice-bubble-checked:
     backgroundColor: "{colors.pencil}"
+  order-bubble:
+    textColor: "{colors.line}"
+    rounded: "{rounded.full}"
+    size: "38px"
+  grade-bubble:
+    backgroundColor: "{colors.ground}"
+    textColor: "{colors.line}"
+    rounded: "{rounded.full}"
+    size: "46px"
+  grade-bubble-checked:
+    backgroundColor: "{colors.pencil}"
+    textColor: "{colors.ground}"
   extension-box:
     backgroundColor: "{colors.tint}"
     textColor: "{colors.line}"
@@ -133,6 +145,8 @@ Every student in our audience has filled in a machine-read answer sheet: one gre
 The idea does real work. One hundred bubbles stand for the whole file, and compressing it erases them. Everything around that idea stays quiet, because people use these tools in a hurry, on a phone, minutes before a deadline.
 
 The site name is not final, so nothing depends on it. The marks, the rules and the bubbles are the identity.
+
+The home and image compress pages are built. PDF merge and the GPA calculator are approved as mockups in `docs/design/approved/`, and this file marks their parts **approved, not built**.
 
 **Key Characteristics:**
 
@@ -168,7 +182,7 @@ A one-ink print: green carries structure and action, graphite carries what was f
 
 ### Named Rules
 
-**The Two Hands Rule.** Green is what the sheet printed. Graphite is what somebody filled in. Never fill a bubble in green.
+**The Two Hands Rule.** Green is what the sheet printed. Graphite is what somebody filled in. Never fill a bubble in green. Amber and red bubbles exist only in the quantity grid.
 
 **The Words Too Rule.** Color and bubbles never carry a message alone. The same fact always stands in text beside them.
 
@@ -189,9 +203,22 @@ Alexandria is bold and printed-looking, with a normal final yeh. Almarai stays c
 - **Body** (400, 16px, 1.75): everything else. At most 62 characters in a line.
 - **Small** (15px) and **Note** (14px): file names, labels and captions. Nothing is smaller than 14px.
 
+### Arabic Type
+
+Arabic is set first. English follows the same sizes.
+
+- **Line height:** 1.75 for body text and at least 1.4 for headings. Only a figure, which holds Latin digits, goes tighter.
+- **Letter shapes:** no letter-spacing, no fake bold and no italics. Weights are the real files: 400 and 700.
+- **Final yeh:** a display font must draw "في" with a normal final yeh, dots below. Kufam was rejected for this. Check "في", "التي" and "علي" before changing a font.
+- **Coverage:** the whole alphabet, diacritics and both digit sets, because students type course names and choose files with any name.
+- **Digits:** the interface writes Latin digits, as in "500 KB". Arabic digits must still display correctly in names and typed text.
+- **Mixed direction:** sizes, ranges and grades keep their left-to-right order, with `<bdi dir="ltr">` in components and `ltr()` in plain strings. Without it, "1-3, 7" appears reversed.
+- **Alignment:** text starts at the reading edge. Use logical classes only (`ps-`, `me-`, `text-start`).
+- **Voice:** buttons are nouns, such as "اختيار الصور" and "تنزيل الصورة". They fit any reader and stay short.
+
 ### Named Rules
 
-**The Natural Digits Rule.** Sizes and scores use `figure`, with natural digit widths. Equal-width digits look loose in Alexandria. Never use letter-spacing to fix digits, because it breaks Arabic letters.
+**The Natural Digits Rule.** Sizes and scores use `figure`, with natural digit widths. Equal-width digits look loose in Alexandria. Never fix digits with letter-spacing, because it breaks Arabic letters.
 
 **The Tail Room Rule.** Large headings use `heading`, which adds 0.28em below. The tail of "في" hangs low and must not touch the next line.
 
@@ -203,7 +230,7 @@ The timing marks sit in a band of 9px on phones and 36px on wide screens, on the
 
 Sections touch and share a rule. Space inside a section is tight (12 to 18px), and help text below the tool is loose (32 to 44px).
 
-Adverts come below the tool, inside the content edges, at a fixed height. Never two in view of the tool, and none while a tool works or after an error.
+Adverts come below the tool, inside the content edges, at a fixed height. At most two on a page, never beside the tool, and none while a tool works or after an error.
 
 ## Elevation & Depth
 
@@ -234,13 +261,46 @@ A tinted bar with a square number, then the content. The numbers are the order o
 
 The same bar, without a number: tint for working and success, warning tint for a cost, red for an error. Errors are announced at once, the others politely.
 
-### Choice bubbles
+### Bubbles
 
-Native radio buttons, 28px on phones and 34px on wide screens, inside a touch target of at least 44px. The chosen one is filled in pencil and its label turns bold.
+The same circle does different jobs, so its size, its content and its fill always say which job it is.
+
+| Bubble | Job | Inside | Size | Filled in pencil when | Status |
+|---|---|---|---|---|---|
+| **Choice** | Pick one option from a few | Empty, label below | 28px, 34px wide | It is chosen | Built |
+| **Letter** | Name one answer on the home page | أ, ب, ج or A, B, C | 38px, 48px wide | Hover, focus and press | Built |
+| **Order** | Show and change a file's place | 1, 2, 3 | 38px, 48px wide | Only while the file is dragged | Approved, not built |
+| **Grade** | Pick a grade, then show it | A, B+, C | 46px, 38px in a closed row | It is chosen, and always in a closed row | Approved, not built |
+| **Quantity** | Show one percent | Empty | As wide as the grid allows | That percent is there | Built |
+
+- **Choice bubbles** are native radio buttons. The label sits outside the circle and turns bold when chosen, and the bubble and label together are the touch target. Use them for up to four short options.
+- **Order bubbles** are not a choice. They stay outlined, because a position is not an answer. A file moves by dragging or with 44px arrow buttons, and every bubble renumbers at once. Removing a file needs an undo.
+- **Grade bubbles** are also radio buttons, but the grade is inside the circle, as on a real sheet, so the circle itself is the 46px touch target. A finished course closes to one row with its filled 38px bubble. Tapping the row opens the choices. Removing a course needs an undo.
+- **Quantity bubbles** are never touched. They are hidden from screen readers, and the same fact stands in text.
+
+Never put two kinds side by side. An empty quantity grid beside choice bubbles looks like a hundred more choices.
 
 ### Quantity grid (signature)
 
-One hundred bubbles, one percent each: 20 in a row on phones, 25 on wide screens. Filled is what is there, amber is above the wanted size, a faint outline is erased, and red after a red line is above a limit. When a result appears, the erased bubbles rub out once, in order, in under a second. With reduced motion they are simply erased.
+One hundred bubbles, one percent each: 20 in a row on phones, 25 on wide screens.
+
+**Use it only for a real quantity that is part of a whole:**
+
+- the size of a chosen file, with all one hundred filled
+- the progress of the work
+- the size left after compressing, where the erased bubbles are what was saved
+- a result above the wanted size, with the extra in amber
+- a file above a limit, with the extra in red after a red line
+
+**Do not use it** when nothing is measured yet, for a score, a count of pages or files, a step in a process, a loading state without a real percent, or decoration. PDF merge and the GPA calculator have no grid for this reason.
+
+Round to whole percents, but never show a file as nothing: one bubble always stays. Round the wanted size down, never in our favor.
+
+When a result appears, the erased bubbles rub out once, in order, in under a second. With reduced motion they are simply erased.
+
+### Fixed result bar (approved, not built)
+
+On phones, the GPA stays at the bottom only while the tool area is on screen. It belongs to the tool section, so it leaves with it, and never covers an advert, a button or the keyboard focus.
 
 ### File name
 
@@ -266,9 +326,13 @@ The section tint with four black corner squares, like the marks that a scanner l
 
 ### Don't:
 
-- **Don't** use letter-spacing, fake bold or italics on Arabic.
-- **Don't** use bubbles for step numbers, bullets or decoration. The file order in PDF merge is the one exception, because the student sets that order.
-- **Don't** add cards, shadows, gradients, icon tiles or pill badges.
+- **Don't** use letter-spacing, fake bold or italics on Arabic, or a display font with an unusual final yeh.
+- **Don't** use bubbles for step numbers, bullets or decoration. Steps have square numbers. Order bubbles are different: the student sets that order.
+- **Don't** show the quantity grid before there is something to measure, or next to choices.
+- **Don't** add cards, shadows, gradients, glass effects, icon tiles or pill badges.
+- **Don't** put a small label above a heading, or center a hero with two buttons.
+- **Don't** use a stock spinner. Show the real percent.
 - **Don't** add a second accent color. Brown, amber and red have fixed meanings.
 - **Don't** cut a file name at its end. The end tells versions apart.
+- **Don't** promise that a college will accept a file, or that quality is unchanged.
 - **Don't** let a placeholder number or sample file reach production.

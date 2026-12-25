@@ -6,6 +6,7 @@ import {
   previewPath,
   previewStates,
 } from "../app/tools/image-compress/preview/states";
+import { checkEverySize } from "./every-size";
 import { previewUrl } from "./servers";
 
 const paths = locales.flatMap((locale) => [
@@ -23,31 +24,7 @@ for (const path of paths) {
     });
 
     await page.goto(previewUrl + path, { waitUntil: "networkidle" });
-    for (const [width, textSize] of [
-      [320, 100],
-      [360, 100],
-      [360, 200],
-      [1280, 100],
-    ]) {
-      await page.setViewportSize({ width, height: 660 });
-      const overflow = await page.evaluate((size) => {
-        document.documentElement.style.fontSize = `${size}%`;
-        return document.documentElement.scrollWidth - window.innerWidth;
-      }, textSize);
-      expect(overflow, `${width}px, text ${textSize}%`).toBeLessThanOrEqual(0);
-    }
-
-    await page.setViewportSize({ width: 360, height: 660 });
-    await page.evaluate(() => (document.documentElement.style.fontSize = ""));
-    const small = await page
-      .locator("a:visible, button:visible, label:visible")
-      .evaluateAll((elements) =>
-        elements
-          .filter((element) => !element.classList.contains("sr-only"))
-          .filter((element) => element.getBoundingClientRect().height < 43.5)
-          .map((element) => element.textContent),
-      );
-    expect(small).toEqual([]);
+    await checkEverySize(page);
     expect(errors).toEqual([]);
   });
 }

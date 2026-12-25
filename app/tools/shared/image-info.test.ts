@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { checkImage } from "./image-info";
+import { checkImage, shownSize } from "./image-info";
 
 const text = (value: string) =>
   [...value].map((letter) => letter.charCodeAt(0));
@@ -56,6 +56,37 @@ const ok = (
   mayBeTransparent: boolean,
 ) => ({ ok: true, info: { type, width, height, mayBeTransparent } });
 const refused = (problem: string) => ({ ok: false, problem });
+
+describe("a JPG that EXIF turns", () => {
+  const exif = (orientation: number, number: typeof be, order: string) =>
+    segment(0xe1, [
+      ...text("Exif\0\0"),
+      ...text(order),
+      ...number(42, 2),
+      ...number(8, 4),
+      ...number(2, 2),
+      ...[...number(0x010f, 2), ...number(2, 2), ...number(1, 4), 65, 0, 0, 0],
+      ...[...number(0x0112, 2), ...number(3, 2), ...number(1, 4)],
+      ...[...number(orientation, 2), 0, 0],
+      ...number(0, 4),
+    ]);
+
+  test.each([
+    [1, le, "II", undefined],
+    [3, be, "MM", undefined],
+    [6, le, "II", true],
+    [8, be, "MM", true],
+  ])("orientation %i", async (orientation, number, order, turned) => {
+    const check = await checkImage(
+      jpg(exif(orientation, number, order), frame(4000, 3000)),
+    );
+    if (!check.ok) throw new Error(check.problem);
+    expect(check.info.turned).toBe(turned);
+    expect(shownSize(check.info)).toEqual(
+      turned ? { width: 3000, height: 4000 } : { width: 4000, height: 3000 },
+    );
+  });
+});
 
 describe("JPG with stray bytes between its segments", () => {
   const exif = segment(0xe1, fill(40));

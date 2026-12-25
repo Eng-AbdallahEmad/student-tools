@@ -17,10 +17,10 @@ export type FilesHandler = (files: File[]) => void;
 
 /** A formatted size. Sizes on one screen come from one formatSizes call. */
 export function Size({ text, mayWrap }: { text: string; mayWrap?: boolean }) {
-  // The unit moves to a second line when the text is very large.
+  // The unit, or the height, moves to a second line when the text is very large.
   return (
     <bdi dir="ltr" className={mayWrap ? "whitespace-normal" : undefined}>
-      {mayWrap ? text.replace("\u00a0", " ") : text}
+      {mayWrap ? text.replace("\u00a0", " ").replace("×", "×\u200b") : text}
     </bdi>
   );
 }

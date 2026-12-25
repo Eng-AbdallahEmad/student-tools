@@ -14,7 +14,13 @@ export interface ImageInfo {
   height: number;
   /** False only when the file cannot have transparent parts. */
   mayBeTransparent: boolean;
+  /** True when EXIF turns the image on its side. */
+  turned?: true;
 }
+
+/** The dimensions as people see them. */
+export const shownSize = ({ width, height, turned }: ImageInfo) =>
+  turned ? { width: height, height: width } : { width, height };
 
 export type FileProblem =
   "empty" | "wrong-type" | "animated" | "damaged" | "unreadable";
@@ -76,9 +82,32 @@ async function nextSegment(
   return null;
 }
 
+/**
+ * Reads one number from the EXIF block: does it turn the image on its side?
+ * Phones save a portrait photo as a landscape one with this mark.
+ */
+async function isTurned(reader: Reader, segment: number): Promise<boolean> {
+  const start = await reader.read(segment + 4, 14);
+  if (!start || ascii(start, 0, 6) !== "Exif\0\0") return false;
+  const tiff = segment + 10;
+  const little = ascii(start, 6, 2) === "II";
+  const list = tiff + start.getUint32(10, little);
+  const count = (await reader.read(list, 2))?.getUint16(0, little) ?? 0;
+  for (let index = 0; index < Math.min(count, 200); index += 1) {
+    const entry = await reader.read(list + 2 + index * 12, 12);
+    if (!entry) return false;
+    if (entry.getUint16(0, little) === 0x0112) {
+      const orientation = entry.getUint16(8, little);
+      return orientation >= 5 && orientation <= 8;
+    }
+  }
+  return false;
+}
+
 /** Walks over the segments of a JPG until the one with the dimensions. */
 async function readJpg(reader: Reader): Promise<FileCheck> {
   let next = 2;
+  let turned = false;
   for (;;) {
     const offset = await nextSegment(reader, next);
     const head = offset === null ? null : await reader.read(offset, 4);
@@ -90,10 +119,14 @@ async function readJpg(reader: Reader): Promise<FileCheck> {
     if (isFrame) {
       const frame = await reader.read(offset + 5, 4);
       if (!frame) return refuse("damaged");
-      return found("jpg", frame.getUint16(2), frame.getUint16(0), false);
+      const check = found("jpg", frame.getUint16(2), frame.getUint16(0), false);
+      return turned && check.ok
+        ? { ok: true, info: { ...check.info, turned } }
+        : check;
     }
     // The image data starts, and there were no dimensions before it.
     if (marker === 0xda || marker === 0xd9) return refuse("damaged");
+    if (marker === 0xe1) turned ||= await isTurned(reader, offset);
     next = offset + 2 + head.getUint16(2);
   }
 }
@@ -176,7 +209,8 @@ export async function checkImage(file: Blob): Promise<FileCheck> {
     const start = await reader.read(0, Math.min(12, file.size));
     if (!start || start.byteLength < 12) return refuse("wrong-type");
     if (start.getUint32(0) >>> 8 === 0xffd8ff) return await readJpg(reader);
-    if (ascii(start, 0, 8) === "\x89PNG\r\n\x1a\n") return await readPng(reader);
+    if (ascii(start, 0, 8) === "\x89PNG\r\n\x1a\n")
+      return await readPng(reader);
     if (ascii(start, 0, 4) === "RIFF" && ascii(start, 8, 4) === "WEBP") {
       return await readWebp(reader);
     }

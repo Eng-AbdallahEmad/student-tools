@@ -29,6 +29,8 @@ export type ItemState<Done extends Finished = Finished> = Unfinished | Done;
 export interface BatchItem<Done extends Finished = Finished> extends Chosen {
   id: number;
   state: ItemState<Done>;
+  /** Known as soon as the first bytes are read. */
+  info?: ImageInfo;
 }
 
 export const batchFrom = <Done extends Finished>(

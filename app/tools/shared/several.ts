@@ -103,12 +103,17 @@ export function severalSteps<
     for (const { id, file, check: checked } of items) {
       void checked.then((result) => {
         const problem = problemFrom(file.size, result);
-        if (!problem) return;
-        step.update((now) =>
-          now.name === "several-chosen"
-            ? { ...now, items: withState(now.items, id, problem) }
-            : now,
-        );
+        const info = result.ok ? result.info : undefined;
+        step.update((now) => {
+          if (now.name !== "several-chosen") return now;
+          const known = now.items.map((item) =>
+            item.id === id ? { ...item, info } : item,
+          );
+          return {
+            ...now,
+            items: problem ? withState(known, id, problem) : known,
+          };
+        });
       });
     }
   }

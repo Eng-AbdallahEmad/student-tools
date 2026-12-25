@@ -1,3 +1,5 @@
+import { parseWhole } from "../shared/parse-number";
+
 // The smaller meaning of KB and MB (see format-bytes.ts), so a result under the
 // target is accepted by portals that count 1000 and by those that count 1024.
 export const targetSizes = [200_000, 500_000, 1_000_000];
@@ -27,19 +29,9 @@ export const firstAnswer: SizeAnswer = {
 export const kilobyteRange = { min: 10, max: 50_000 };
 export const percentRange = { min: 30, max: 95, step: 5 };
 
-/** Reads "300", "٣٠٠", "۳۰۰" and "1,500". Null when it is not a whole number. */
-export function parseKilobytes(text: string): number | null {
-  const latin = text
-    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) =>
-      String(digit.charCodeAt(0) & 0xf),
-    )
-    .replace(/[\s,\u066c\u200e\u200f\u2066-\u2069]/g, "");
-  if (!/^\d{1,9}$/.test(latin)) return null;
-  const value = Number(latin);
-  return value >= kilobyteRange.min && value <= kilobyteRange.max
-    ? value
-    : null;
-}
+/** Null when it is not a usable number. */
+export const parseKilobytes = (text: string) =>
+  parseWhole(text, kilobyteRange);
 
 /** Null while "other size" has no usable number yet. */
 export function goalOf(answer: SizeAnswer): Goal | null {

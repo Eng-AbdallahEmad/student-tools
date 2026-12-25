@@ -1,4 +1,4 @@
-import type { FileCheck } from "./image-info";
+import { shownSize, type FileCheck } from "./image-info";
 
 /**
  * The largest image that a tool opens. Pixels matter most: an open image takes
@@ -23,7 +23,7 @@ export type OverLimit =
 export function overLimit(bytes: number, check: FileCheck): OverLimit | null {
   if (bytes > maxInputBytes) return { by: "bytes", limit: maxInputBytes };
   if (check.ok) {
-    const { width, height } = check.info;
+    const { width, height } = shownSize(check.info);
     if (width * height > maxPixels) {
       return { by: "pixels", limit: maxPixels, width, height };
     }

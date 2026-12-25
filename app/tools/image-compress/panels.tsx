@@ -12,15 +12,15 @@ import {
   StatusSection,
 } from "../../components/sheet-section";
 import type { Locale } from "../../i18n/locales";
-import { formatBytes } from "../../site/format-bytes";
+import { formatBytes, formatSizes } from "../../site/format-bytes";
 import { excessBubbles, resultBubbles, targetBubbles } from "./quantity";
+import { targetSizes, type TargetBytes } from "./target-size";
 import { compressText, type CompressText } from "./text";
 
 // One panel for each state of the tool. They only show what they are given:
 // batch 03 adds the compression and decides which panel is on screen.
 
 const accept = "image/jpeg,image/png,image/webp";
-const KB = 1024;
 
 export interface ImageFile {
   name: string;
@@ -29,17 +29,15 @@ export interface ImageFile {
 
 type FilesHandler = (files: File[]) => void;
 
-function Size({
-  bytes,
-  comparedWith,
-  mayWrap,
-}: {
-  bytes: number;
-  comparedWith?: number[];
-  /** Lets the unit move to a second line when the text is very large. */
-  mayWrap?: boolean;
-}) {
-  const text = formatBytes(bytes, comparedWith);
+/** The page owns the wanted size, so it stays the same in every state. */
+interface TargetProps {
+  targetBytes: TargetBytes;
+  onTargetChange?: (targetBytes: TargetBytes) => void;
+}
+
+/** A formatted size. Sizes on one screen come from one formatSizes call. */
+function Size({ text, mayWrap }: { text: string; mayWrap?: boolean }) {
+  // The unit moves to a second line when the text is very large.
   return (
     <bdi dir="ltr" className={mayWrap ? "whitespace-normal" : undefined}>
       {mayWrap ? text.replace("\u00a0", " ") : text}
@@ -52,35 +50,41 @@ function Caption({ children }: { children: ReactNode }) {
 }
 
 function FileLine({
-  file,
-  limitBytes,
+  name,
+  size,
+  tooLarge,
 }: {
-  file: ImageFile;
-  /** Set when the file is above it. */
-  limitBytes?: number;
+  name: string;
+  size: string;
+  tooLarge?: boolean;
 }) {
   return (
     <div className="flex justify-between gap-3">
-      <FileName name={file.name} />
+      <FileName name={name} />
       <span
-        className={`shrink-0 text-small font-bold desk:text-body ${limitBytes ? "text-danger" : ""}`}
+        className={`shrink-0 text-small font-bold desk:text-body ${tooLarge ? "text-danger" : ""}`}
       >
-        <Size
-          bytes={file.bytes}
-          comparedWith={limitBytes ? [limitBytes] : undefined}
-        />
+        <Size text={size} />
       </span>
     </div>
   );
 }
 
-function SizeQuestion({ t }: { t: CompressText }) {
-  const sizes = [200 * KB, 500 * KB, 1024 * KB].map((bytes) => ({
+function SizeQuestion({
+  t,
+  sizeTexts = formatSizes(targetSizes),
+  targetBytes,
+  onTargetChange,
+}: {
+  t: CompressText;
+  sizeTexts?: string[];
+} & TargetProps) {
+  const choices = targetSizes.map((bytes, index) => ({
     value: String(bytes),
     label: (
       <>
         {t.under} <br />
-        <Size bytes={bytes} />
+        <Size text={sizeTexts[index]} />
       </>
     ),
   }));
@@ -88,8 +92,11 @@ function SizeQuestion({ t }: { t: CompressText }) {
     <NumberedChoices number={1} title={t.size}>
       <ChoiceBubbles
         name="target-size"
-        defaultValue={String(500 * KB)}
-        choices={[...sizes, { value: "other", label: t.otherSize }]}
+        value={targetBytes === null ? "other" : String(targetBytes)}
+        onChange={(value) =>
+          onTargetChange?.(value === "other" ? null : Number(value))
+        }
+        choices={[...choices, { value: "other", label: t.otherSize }]}
       />
     </NumberedChoices>
   );
@@ -99,25 +106,23 @@ function BeforeAfter({
   t,
   original,
   result,
-  target,
 }: {
   t: CompressText;
-  original: number;
-  result: number;
-  target: number;
+  original: string;
+  result: string;
 }) {
   return (
     <dl className="flex flex-wrap items-baseline-last gap-x-6 desk:gap-x-12">
       <div>
         <dt className="text-note text-ink-quiet">{t.before}</dt>
         <dd className="figure text-title desk:text-head">
-          <Size bytes={original} />
+          <Size text={original} />
         </dd>
       </div>
       <div>
         <dt className="text-note text-ink-quiet">{t.after}</dt>
         <dd className="figure text-figure desk:text-figure-lg">
-          <Size bytes={result} comparedWith={[target, original]} mayWrap />
+          <Size text={result} mayWrap />
         </dd>
       </div>
     </dl>
@@ -127,16 +132,22 @@ function BeforeAfter({
 export function EmptyPanel({
   locale,
   privacy,
+  targetBytes,
+  onTargetChange,
   onFiles,
 }: {
   locale: Locale;
   privacy: string;
   onFiles?: FilesHandler;
-}) {
+} & TargetProps) {
   const t = compressText[locale];
   return (
     <>
-      <SizeQuestion t={t} />
+      <SizeQuestion
+        t={t}
+        targetBytes={targetBytes}
+        onTargetChange={onTargetChange}
+      />
       <NumberedSection number={2} title={t.images}>
         <DropArea label={t.drop} onFiles={onFiles}>
           <FileButton icon="image" accept={accept} multiple onFiles={onFiles}>
@@ -158,27 +169,34 @@ export function ChosenPanel({
   locale,
   file,
   targetBytes,
+  onTargetChange,
   onStart,
   onFiles,
 }: {
   locale: Locale;
   file: ImageFile;
-  targetBytes: number;
   onStart?: () => void;
   onFiles?: FilesHandler;
-}) {
+} & TargetProps) {
   const t = compressText[locale];
+  const [fileSize, ...sizeTexts] = formatSizes([file.bytes, ...targetSizes]);
   return (
     <>
-      <SizeQuestion t={t} />
+      <SizeQuestion
+        t={t}
+        sizeTexts={sizeTexts}
+        targetBytes={targetBytes}
+        onTargetChange={onTargetChange}
+      />
       <NumberedSection number={2} title={t.image}>
-        <FileLine file={file} />
+        <FileLine name={file.name} size={fileSize} />
         <QuantityGrid filled={100} />
         <Caption>
           {t.eachBubble}{" "}
-          {targetBytes >= file.bytes
-            ? t.alreadyUnder
-            : t.targetIs(targetBubbles(targetBytes, file.bytes))}
+          {targetBytes !== null &&
+            (targetBytes >= file.bytes
+              ? t.alreadyUnder
+              : t.targetIs(targetBubbles(targetBytes, file.bytes)))}
         </Caption>
         <Actions>
           <Button onClick={onStart}>{t.compress}</Button>
@@ -211,7 +229,7 @@ export function WorkingPanel({
   const done = Math.min(100, Math.max(0, Math.floor(percent)));
   return (
     <StatusSection tone="working" title={t.working}>
-      <FileLine file={file} />
+      <FileLine name={file.name} size={formatBytes(file.bytes)} />
       <div
         role="progressbar"
         aria-label={t.working}
@@ -252,6 +270,11 @@ export function DonePanel({
   onAnother,
 }: ResultProps & { onAnother?: () => void }) {
   const t = compressText[locale];
+  const [original, result, target] = formatSizes([
+    file.bytes,
+    resultBytes,
+    targetBytes,
+  ]);
   const share = resultBubbles({
     original: file.bytes,
     result: resultBytes,
@@ -260,17 +283,12 @@ export function DonePanel({
   return (
     <StatusSection tone="success" title={t.done}>
       <FileName name={file.name} />
-      <BeforeAfter
-        t={t}
-        original={file.bytes}
-        result={resultBytes}
-        target={targetBytes}
-      />
+      <BeforeAfter t={t} original={original} result={result} />
       <p className="flex items-center gap-2 font-bold text-success desk:text-lead">
         <span className="-ms-1">
           <Icon name="check" />
         </span>
-        {t.met(formatBytes(targetBytes))}
+        {t.met(target)}
       </p>
       <QuantityGrid filled={share.left} erasing />
       <Caption>{t.left(share)}</Caption>
@@ -296,6 +314,11 @@ export function TargetMissedPanel({
   onGoSmaller,
 }: ResultProps & { onGoSmaller?: () => void }) {
   const t = compressText[locale];
+  const [original, result, target] = formatSizes([
+    file.bytes,
+    resultBytes,
+    targetBytes,
+  ]);
   const share = resultBubbles({
     original: file.bytes,
     result: resultBytes,
@@ -304,14 +327,9 @@ export function TargetMissedPanel({
   return (
     <StatusSection tone="warning" title={t.missed}>
       <FileName name={file.name} />
-      <BeforeAfter
-        t={t}
-        original={file.bytes}
-        result={resultBytes}
-        target={targetBytes}
-      />
+      <BeforeAfter t={t} original={original} result={result} />
       <p className="font-bold text-warning desk:text-lead">
-        {t.wanted(formatBytes(targetBytes))}
+        {t.wanted(target)}
       </p>
       <QuantityGrid
         filled={share.left - share.over}
@@ -321,7 +339,7 @@ export function TargetMissedPanel({
       <Caption>{t.missedWhy(share)}</Caption>
       <Actions>
         <Button icon="download" onClick={onDownload}>
-          {t.downloadSize(formatBytes(resultBytes, [targetBytes, file.bytes]))}
+          {t.downloadSize(result)}
         </Button>
         <Button variant="caution" onClick={onGoSmaller}>
           {t.goSmaller}
@@ -351,9 +369,13 @@ export function LowerClarityPanel({
   onDownload?: () => void;
 }) {
   const t = compressText[locale];
+  const [currentSize, smallerSize] = formatSizes([
+    current.bytes,
+    smaller.bytes,
+  ]);
   const versions = [
-    { ...current, label: t.current, alt: t.clearAlt },
-    { ...smaller, label: t.smaller, alt: t.lowerAlt },
+    { src: current.src, size: currentSize, label: t.current, alt: t.clearAlt },
+    { src: smaller.src, size: smallerSize, label: t.smaller, alt: t.lowerAlt },
   ];
   return (
     <StatusSection tone="warning" title={t.lower}>
@@ -361,7 +383,7 @@ export function LowerClarityPanel({
         <strong>{t.lowerWarning}</strong> {t.lowerAdvice}
       </p>
       <div className="grid gap-2 desk:grid-cols-2 desk:gap-5">
-        {versions.map(({ src, bytes, label, alt }) => (
+        {versions.map(({ src, size, label, alt }) => (
           <figure key={label}>
             <img
               src={src}
@@ -373,7 +395,7 @@ export function LowerClarityPanel({
             <figcaption className="pt-1 text-note">
               {label}{" "}
               <strong>
-                <Size bytes={bytes} />
+                <Size text={size} />
               </strong>
             </figcaption>
           </figure>
@@ -381,9 +403,9 @@ export function LowerClarityPanel({
       </div>
       <Caption>{t.samePart}</Caption>
       <Actions>
-        <Button onClick={onBack}>{t.back(formatBytes(current.bytes))}</Button>
+        <Button onClick={onBack}>{t.back(currentSize)}</Button>
         <Button variant="caution" icon="download" onClick={onDownload}>
-          {t.downloadLower(formatBytes(smaller.bytes))}
+          {t.downloadLower(smallerSize)}
         </Button>
       </Actions>
     </StatusSection>
@@ -405,9 +427,10 @@ export function TooLargePanel({
   onFiles?: FilesHandler;
 }) {
   const t = compressText[locale];
+  const [fileSize, limit] = formatSizes([file.bytes, limitBytes]);
   return (
     <StatusSection tone="danger" title={t.tooLarge}>
-      <FileLine file={file} limitBytes={limitBytes} />
+      <FileLine name={file.name} size={fileSize} tooLarge />
       <QuantityGrid
         filled={100}
         excess={excessBubbles(file.bytes, limitBytes)}
@@ -421,7 +444,7 @@ export function TooLargePanel({
               : ""
           }
         >
-          <Size bytes={limitBytes} />
+          <Size text={limit} />
           {limitNote && ` (${limitNote})`}
         </strong>
         . {t.notCollege}

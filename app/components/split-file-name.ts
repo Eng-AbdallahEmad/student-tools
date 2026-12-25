@@ -74,6 +74,6 @@ export function nameRuns(
   return runs.map((text) => ({
     text,
     keep: /^[A-Za-z0-9]/.test(text) && text.length <= 18,
-    ltr: /^\d+(?:-\d+)+$/.test(text),
+    ltr: /^\d+(?:[_-]+\d+)+$/.test(text),
   }));
 }

@@ -1,4 +1,10 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
 
 import { Icon, type IconName } from "./icon";
 
@@ -43,6 +49,14 @@ export function Button({
   );
 }
 
+/** Reads the chosen files and clears the input, so each choice counts once. */
+function takeFiles(input: HTMLInputElement): File[] {
+  const files = [...(input.files ?? [])];
+  // Without this, choosing the same file again does nothing.
+  if (files.length > 0) input.value = "";
+  return files;
+}
+
 /** Looks like a button, but is the browser's own file input. */
 export function FileButton({
   variant = "primary",
@@ -56,6 +70,19 @@ export function FileButton({
   multiple?: boolean;
   onFiles?: (files: File[]) => void;
 }) {
+  const input = useRef<HTMLInputElement>(null);
+  const report = (element: HTMLInputElement) => {
+    const files = takeFiles(element);
+    if (files.length > 0) onFiles?.(files);
+  };
+
+  // The input works before the scripts load, but React does not hear about a
+  // file chosen that early.
+  const reportEarlyChoice = useEffectEvent(() => {
+    if (input.current) report(input.current);
+  });
+  useEffect(() => reportEarlyChoice(), []);
+
   return (
     <label
       className={`${shape} ${variants[variant]} relative has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink`}
@@ -63,16 +90,12 @@ export function FileButton({
       {icon && <Icon name={icon} />}
       <span className="min-w-0">{children}</span>
       <input
+        ref={input}
         type="file"
         accept={accept}
         multiple={multiple}
         className="absolute inset-0 size-full cursor-pointer opacity-0"
-        onChange={(event) => {
-          const files = [...(event.currentTarget.files ?? [])];
-          // Without this, choosing the same file again does nothing.
-          event.currentTarget.value = "";
-          if (files.length > 0) onFiles?.(files);
-        }}
+        onChange={(event) => report(event.currentTarget)}
       />
     </label>
   );

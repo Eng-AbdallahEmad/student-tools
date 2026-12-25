@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import type { Locale, Localized } from "../../../i18n/locales";
 import { toolPath } from "../../../site/paths";
 import {
@@ -10,6 +12,7 @@ import {
 } from "../panels";
 import sampleClear from "./sample-clear.jpg";
 import sampleLower from "./sample-lower.jpg";
+import { defaultTargetBytes, type TargetBytes } from "../target-size";
 import { previewPath, type PreviewState } from "./states";
 
 // Sample data for looking at the design. Nothing here is a real result, and no
@@ -59,6 +62,9 @@ export function PreviewPanel({
   locale: Locale;
   state: PreviewState;
 }) {
+  const [targetBytes, setTargetBytes] = useState<TargetBytes>(
+    state === "worst-case" ? 200 * KB : defaultTargetBytes,
+  );
   const go = (next: PreviewState) => () =>
     window.location.assign(previewPath(locale, next));
   const restart = () =>
@@ -70,7 +76,8 @@ export function PreviewPanel({
         <ChosenPanel
           locale={locale}
           file={photo}
-          targetBytes={500 * KB}
+          targetBytes={targetBytes}
+          onTargetChange={setTargetBytes}
           onStart={go("working")}
           onFiles={go("chosen")}
         />
@@ -129,7 +136,8 @@ export function PreviewPanel({
           <ChosenPanel
             locale={locale}
             file={hard.longArabic}
-            targetBytes={200 * KB}
+            targetBytes={targetBytes}
+            onTargetChange={setTargetBytes}
           />
           <WorkingPanel
             locale={locale}

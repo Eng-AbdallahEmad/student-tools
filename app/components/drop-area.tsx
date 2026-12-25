@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent, type ReactNode } from "react";
+import { useState, type DragEvent, type ReactNode } from "react";
 
 /** The four black squares that a scanner uses to find an answer sheet. */
 const corners = [
@@ -22,18 +22,6 @@ export function DropArea({
   children: ReactNode;
 }) {
   const [over, setOver] = useState(false);
-
-  // A file dropped just outside the area would open in the browser and take
-  // the student away from the page.
-  useEffect(() => {
-    const ignore = (event: Event) => event.preventDefault();
-    window.addEventListener("dragover", ignore);
-    window.addEventListener("drop", ignore);
-    return () => {
-      window.removeEventListener("dragover", ignore);
-      window.removeEventListener("drop", ignore);
-    };
-  }, []);
 
   const leave = (event: DragEvent<HTMLDivElement>) => {
     const next = event.relatedTarget;

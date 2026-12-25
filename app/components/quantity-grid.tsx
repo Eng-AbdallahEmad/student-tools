@@ -1,10 +1,13 @@
 type Kind = "filled" | "over" | "erased" | "excess";
 
+// High-contrast mode removes our fills, so filled bubbles name system colors.
+const solid = "forced-colors:forced-color-adjust-none";
+
 const looks: Record<Kind, string> = {
-  filled: "bg-pencil",
-  over: "bg-warning-mark",
-  erased: "border border-erased",
-  excess: "bg-danger",
+  filled: `bg-pencil ${solid} forced-colors:bg-[CanvasText]`,
+  over: `bg-warning-mark ${solid} forced-colors:bg-[Highlight]`,
+  erased: "border border-erased forced-colors:border-[GrayText]",
+  excess: `bg-danger ${solid} forced-colors:bg-[Highlight]`,
 };
 
 function bubbles(kind: Kind, count: number, erasing = false) {

@@ -7,6 +7,7 @@ import { AdSlot } from "./ad-slot";
 import { Icon } from "./icon";
 import { PageLink } from "./page-link";
 import { StepNumber } from "./sheet-section";
+import { useDropGuard } from "./use-drop-guard";
 
 /** The frame of every tool page: identity, the tool itself, then help. */
 export function ToolPage({
@@ -21,6 +22,7 @@ export function ToolPage({
 }) {
   const { locale, text, related } = tool;
   const t = getMessages(locale);
+  useDropGuard();
 
   return (
     <>

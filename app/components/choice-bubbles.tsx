@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 
 export interface Choice {
   value: string;
@@ -12,16 +12,28 @@ export interface Choice {
 export function ChoiceBubbles({
   name,
   choices,
-  defaultValue,
+  value: chosen,
   onChange,
 }: {
   name: string;
   choices: readonly Choice[];
-  defaultValue: string;
-  onChange?: (value: string) => void;
+  value: string;
+  onChange: (value: string) => void;
 }) {
+  const group = useRef<HTMLDivElement>(null);
+
+  // The bubbles work before the scripts load. Keep a choice made that early.
+  const keepEarlyChoice = useEffectEvent(() => {
+    const early = group.current?.querySelector<HTMLInputElement>(":checked");
+    if (early && early.value !== chosen) onChange(early.value);
+  });
+  useEffect(() => keepEarlyChoice(), []);
+
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] px-1 py-2 desk:max-w-160 desk:px-7 desk:py-3.5">
+    <div
+      ref={group}
+      className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] px-1 py-2 desk:max-w-160 desk:px-7 desk:py-3.5"
+    >
       {choices.map(({ value, label }) => (
         <label
           key={value}
@@ -31,8 +43,8 @@ export function ChoiceBubbles({
             type="radio"
             name={name}
             value={value}
-            defaultChecked={value === defaultValue}
-            onChange={() => onChange?.(value)}
+            checked={value === chosen}
+            onChange={() => onChange(value)}
             className="size-7 forced-colors:appearance-auto cursor-pointer appearance-none rounded-full border-2 border-line bg-ground transition-colors group-hover:bg-erased checked:border-pencil checked:bg-pencil group-hover:checked:bg-pencil desk:size-8.5"
           />
           <span>{label}</span>

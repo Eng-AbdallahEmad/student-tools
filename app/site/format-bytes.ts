@@ -1,37 +1,51 @@
 const units = ["KB", "MB", "GB"];
 
-function format(value: number, unit: number, decimals: number): string {
-  const text = value.toFixed(decimals);
-  const short = decimals > 0 ? text.replace(/\.?0+$/, "") : text;
+function inUnit(bytes: number, unit: number, decimals?: number): string {
+  const value = bytes / 1024 ** (unit + 1);
+  const digits = decimals ?? (unit === 0 || value >= 99.95 ? 0 : 1);
+  const text = (unit === 0 ? Math.max(1, value) : value).toFixed(digits);
+  const short = digits > 0 ? text.replace(/\.?0+$/, "") : text;
   return `${short}\u00a0${units[unit]}`;
 }
 
-/**
- * "463 KB" or "4.8 MB", always in Latin digits and never split over two lines.
- *
- * Pass the sizes it is compared with on screen: "500 KB" must not stand next to
- * a limit of "500 KB" when one of them is really larger. Then it gets the
- * decimals that show the difference.
- */
-export function formatBytes(
-  bytes: number,
-  comparedWith: number[] = [],
-): string {
-  let value = bytes / 1024;
+/** The largest unit in which the size does not round up to 1024. */
+function usualUnit(bytes: number): number {
   let unit = 0;
-  const usual = () => (unit === 0 || value >= 99.95 ? 0 : 1);
-  while (unit < units.length - 1 && Number(value.toFixed(usual())) >= 1024) {
-    value /= 1024;
+  while (
+    unit < units.length - 1 &&
+    Number.parseFloat(inUnit(bytes, unit)) >= 1024
+  ) {
     unit += 1;
   }
-  if (unit === 0) value = Math.max(1, value);
+  return unit;
+}
 
-  const others = comparedWith
-    .filter((other) => other !== bytes)
-    .map((other) => formatBytes(other));
-  for (let decimals = usual(); decimals < 3; decimals += 1) {
-    const text = format(value, unit, decimals);
-    if (!others.includes(text)) return text;
-  }
-  return format(value, unit, 3);
+/**
+ * Sizes that stand together on one screen, in the same order. Two different
+ * sizes never look equal: when they would, both move to the same smaller unit,
+ * so "1 MB" beside "1 MB" becomes "1024.4 KB" beside "1024 KB".
+ */
+export function formatSizes(sizes: number[]): string[] {
+  const texts = sizes.map((bytes) => inUnit(bytes, usualUnit(bytes)));
+  return sizes.map((bytes, index) => {
+    const clash = sizes.filter((_, other) => texts[other] === texts[index]);
+    if (clash.every((other) => other === bytes)) return texts[index];
+
+    const distinct = new Set(clash).size;
+    const tells = (unit: number, decimals?: number) =>
+      new Set(clash.map((other) => inUnit(other, unit, decimals))).size ===
+      distinct;
+
+    for (let unit = usualUnit(bytes) - 1; unit >= 0; unit -= 1) {
+      if (tells(unit)) return inUnit(bytes, unit);
+    }
+    // One byte is 0.00098 KB, so four decimals always show a difference.
+    const decimals = [1, 2, 3].find((count) => tells(0, count)) ?? 4;
+    return inUnit(bytes, 0, decimals);
+  });
+}
+
+/** "463 KB" or "4.8 MB", always in Latin digits and never split over two lines. */
+export function formatBytes(bytes: number): string {
+  return formatSizes([bytes])[0];
 }

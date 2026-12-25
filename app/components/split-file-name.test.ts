@@ -57,3 +57,14 @@ test("a date keeps its own direction, without the separator after it", () => {
     { text: "_نهائي", keep: false, ltr: false },
   ]);
 });
+
+test.each([
+  ["واجب_14_12_2026", "14_12_2026"],
+  ["واجب 2026-12-14_10-30", "2026-12-14_10-30"],
+  ["واجب_14_12_2026_نهائي", "14_12_2026"],
+  ["محاضرة 2026-12-14_10-30 الجزء الثاني", "2026-12-14_10-30"],
+])("the date in %s keeps its own direction", (name, date) => {
+  expect(nameRuns(name).filter(({ ltr }) => ltr)).toEqual([
+    { text: date, keep: true, ltr: true },
+  ]);
+});

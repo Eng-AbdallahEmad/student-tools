@@ -4,13 +4,12 @@ import { join } from "node:path";
 import type { Config } from "@react-router/dev/config";
 
 import { publicPaths } from "./app/site/public-paths";
-import { toolsWithPage } from "./app/tools/registry";
+import { includePlannedTools, toolsWithPage } from "./app/tools/registry";
 
 export default {
   ssr: false,
   // The test-only preview build must never overwrite the real one.
-  buildDirectory:
-    process.env.INCLUDE_PLANNED_TOOLS === "true" ? "build-preview" : "build",
+  buildDirectory: includePlannedTools ? "build-preview" : "build",
   prerender: ["/", "/404", ...publicPaths(toolsWithPage)],
 
   async buildEnd({ reactRouterConfig }) {

@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -10,9 +11,11 @@ import { tools } from "../app/tools/registry";
 
 // Checks the real build, the one that gets deployed.
 const root = "build/client";
-const files = readdirSync(root, { recursive: true, encoding: "utf8" }).map(
-  (file) => file.replaceAll("\\", "/"),
-);
+const listFiles = () =>
+  readdirSync(root, { recursive: true, encoding: "utf8" }).map((file) =>
+    file.replaceAll("\\", "/"),
+  );
+const files = listFiles();
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 
 test("the build has exactly the public pages, / and 404.html", () => {
@@ -45,5 +48,24 @@ test("phones do not download the text of every tool", () => {
     for (const tool of tools) {
       expect(read(file)).not.toContain(tool.text.en.faq[0].answer);
     }
+  }
+});
+
+test("a build with NODE_ENV=development fails and publishes nothing", () => {
+  const build = spawnSync("npm run build", {
+    shell: true,
+    encoding: "utf8",
+    env: { ...process.env, NODE_ENV: "development" },
+  });
+
+  expect(build.status).not.toBe(0);
+  expect(build.stdout + build.stderr).toContain(
+    'NODE_ENV is "development", but a build needs "production"',
+  );
+
+  const after = listFiles();
+  expect(after.sort()).toEqual([...files].sort());
+  for (const tool of tools.filter(({ status }) => status === "planned")) {
+    expect(after.filter((file) => file.includes(tool.slug))).toEqual([]);
   }
 });

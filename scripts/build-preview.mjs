@@ -5,6 +5,10 @@ import { spawnSync } from "node:child_process";
 const { status } = spawnSync("npx react-router build", {
   shell: true,
   stdio: "inherit",
-  env: { ...process.env, INCLUDE_PLANNED_TOOLS: "true" },
+  env: {
+    ...process.env,
+    NODE_ENV: "production",
+    INCLUDE_PLANNED_TOOLS: "true",
+  },
 });
 process.exit(status ?? 1);

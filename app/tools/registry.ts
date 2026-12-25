@@ -31,9 +31,16 @@ export function selectToolsWithPage(
   return allTools.filter((tool) => includePlanned || tool.status === "live");
 }
 
-/** Planned tools get a page in development and in the test-only preview build. */
-const includePlanned =
+/**
+ * Planned tools get a page in development and in the test-only preview build.
+ * react-router.config.ts picks the build folder from this same flag, so planned
+ * pages can never land in the folder that gets deployed.
+ */
+export const includePlannedTools =
   process.env.NODE_ENV === "development" ||
   process.env.INCLUDE_PLANNED_TOOLS === "true";
 
-export const toolsWithPage = selectToolsWithPage(tools, includePlanned);
+export const toolsWithPage = selectToolsWithPage(
+  tools,
+  includePlannedTools,
+);

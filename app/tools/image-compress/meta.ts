@@ -4,7 +4,7 @@ import type { Tool } from "../types";
 export const imageCompress: Tool = {
   slug: "image-compress",
   category: "image",
-  status: "planned",
+  status: "live",
   text: {
     ar: {
       name: "ضغط الصور",

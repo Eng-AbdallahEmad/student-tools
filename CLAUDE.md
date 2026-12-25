@@ -91,4 +91,6 @@ Arabic is designed first, not mirrored from English:
 - Safari cannot save WebP. It returns a PNG and no error, so check the type of the blob.
 - Playwright's WebKit on Windows has no `OffscreenCanvas`, so it cannot test image compress as Safari. Use a real iPhone.
 - An `OffscreenCanvas` without a context throws when it is saved.
+- On Windows, Vitest finds no tests when the terminal stands in `d:\` instead of `D:\`. Use the capital letter.
+- `<wbr>` breaks a line even inside `whitespace-nowrap`.
 - Do not trim the font files to the characters in our own text. Students type course names and choose files with any name.

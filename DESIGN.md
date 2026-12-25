@@ -251,6 +251,7 @@ Long rounded bubbles.
 - **Primary:** green, white 18px bold text, at least 56px high. One in each state.
 - **Secondary:** white with a 2px green outline, at least 48px high.
 - **Caution:** white with a brown outline, for actions with a cost. Never the main action, never automatic.
+- **Row:** green text with a small icon and no outline, 44px high. Only for an action that repeats in every row of a list.
 - **States:** hover changes the fill, press shrinks to 98.5%, and focus shows a 3px ink outline with a 3px gap. In high-contrast mode every button keeps a visible border, and choice bubbles become the browser's own radio buttons.
 
 ### Numbered section
@@ -315,6 +316,18 @@ On phones, the GPA stays at the bottom only while the tool area is on screen. It
 ### File name
 
 The extension comes first, in its own tinted box. The name starts beside it in both languages. Long names lose whole words from the middle, and wide screens show more of them.
+
+Above the main button of a chosen file, the name takes one line in any width. Only its start is cut, so the extension and the end stay visible. In a list, two names that would look the same after shortening are shown in full.
+
+### Several images
+
+The same steps as for one image, with a ruled list below the buttons. The main button stands above the list, because the list has no end.
+
+- **Row:** the name, then the size before and after, then its download button. Anything that the student did not ask for stands below: a new type, new dimensions, a missed target, or a problem with what helps.
+- **Working:** one grid for the whole batch, and "الصورة 3 من 10" in text. Finished rows can be downloaded at once.
+- **Cancel:** finished images stay. The bar is a warning that says how many are ready, and a second button compresses the rest.
+- **Problems:** one bad image never stops the others. A problem that would stop every image, such as a lost connection, is shown once in the red bar.
+- **ZIP:** the main button when at least two images are ready and one of them was compressed. It also holds the originals that were kept, and the page says so.
 
 ### Home answers
 

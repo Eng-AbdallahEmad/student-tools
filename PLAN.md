@@ -42,7 +42,7 @@ If Claude gets the same thing wrong twice, stop correcting. Use `/rewind` or `/c
 **Release 1**
 - [x] 01 Foundation, no styling
 - [x] 02 Design direction
-- [ ] 03 Tool shell + image compress
+- [x] 03 Tool shell + image compress
 - [ ] 04 Image crop, resize, convert
 - [ ] 05 PDF merge/split + images to PDF
 - [ ] 06 GPA calculator
@@ -144,6 +144,8 @@ Playwright test: choose a fixture, download the result, check that it is smaller
 ```
 
 **You check:** on a cheap Android phone, compress 5 camera photos to under 500 KB each.
+
+**Decided:** quality goes down to 75% first, then the dimensions get smaller (order B). An image can have at most 24 MP and 25 MB. These two limits are a cautious choice, not a measured one.
 
 ## 04 Image crop, resize, convert
 
@@ -277,10 +279,7 @@ Decide after launch, from what students ask for.
 
 - Final site name. "أدوات الطالب" / "Student Tools" is a working name, in `app/i18n/ar.ts` and `en.ts`.
 - Site icon. There is none now, because the site name is not final. A filled answer bubble would fit the design.
-- Batch 03, part B: decide how much of a long name phones show. Two names that differ only in the middle can look the same.
-- Batch 03, part B: let the file inputs take several images again (`multiple`). Part A handles one.
-- Batch 03: set `maxPixels` and `maxInputBytes` in `app/tools/image-compress/limits.ts` from the phone test in `README.md`. A test stops the tool from going live without them.
-- Batch 03: choose `firstQuality` in `app/tools/image-compress/search.ts` from `npm run compare-crops`.
+- Keep the screen awake during a long batch of images, as batch 07 does for video. If the phone sleeps, the open image can end as "stopped", and "compress the rest" repeats it.
 - Browsers inside apps such as Facebook may block downloads of files that the page made. Check on a phone before the launch.
 - Batch 09: check if the host adds a trailing slash (`/ar` to `/ar/`). If it does, use that form in links and canonical URLs, to avoid a redirect on every page load.
 - Add `eslint-plugin-jsx-a11y` when it supports ESLint 10.

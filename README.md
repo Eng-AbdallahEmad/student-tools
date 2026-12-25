@@ -18,9 +18,9 @@ npm start       # serves build/client at http://localhost:4173
 
 Chrome 111, Safari 16.4 and Firefox 128, or later. Vite and Tailwind already build for these versions. On an older browser, image compress shows a message that says so.
 
-## Phone test
+## Phone test (optional)
 
-It finds the largest image that a weak phone can compress. The result goes in `app/tools/image-compress/limits.ts`.
+It finds the largest image that a weak phone can compress. The limits in `app/tools/image-compress/limits.ts` are a cautious choice and do not come from this test. Run it only to find out if they can be higher.
 
 1. Connect the phone and the computer to the same Wi-Fi.
 2. Run `npm run phone-test`. The first time, it also makes about 470 MB of test images in `limit-images/`. If Windows asks about the firewall, allow private networks.
@@ -31,8 +31,8 @@ It finds the largest image that a weak phone can compress. The result goes in `a
 
 A step passes when three runs finish in at most 20 seconds each. Each series stops at its first failure, and the suggested limit is one step below the highest that passed.
 
-## Comparing quality
+## Comparing quality (optional)
 
-Put photos in `test-photos/` and run `npm run compare-crops`. It writes crops of three orders, side by side, to `test-photos/compare/index.html`. Git ignores the whole folder.
+The order is decided: B, in `app/tools/image-compress/search.ts`. To look at the others again, put photos in `test-photos/` and run `npm run compare-crops`. It writes crops of three orders, side by side, to `test-photos/compare/index.html`. Git ignores the whole folder.
 
 Working rules are in `CLAUDE.md`, and the batches are in `PLAN.md`.

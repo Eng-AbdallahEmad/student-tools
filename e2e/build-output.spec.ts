@@ -8,6 +8,7 @@ import { locales } from "../app/i18n/locales";
 import { publicPaths } from "../app/site/public-paths";
 import { toolPath } from "../app/site/paths";
 import { tools } from "../app/tools/registry";
+import { unzip } from "./unzip";
 
 // Checks the real build, the one that gets deployed.
 const root = "build/client";
@@ -49,6 +50,29 @@ test("phones do not download the text of every tool", () => {
       expect(read(file)).not.toContain(tool.text.en.faq[0].answer);
     }
   }
+});
+
+test("image compress works in the real build", async ({ page }) => {
+  await page.goto(toolPath("ar", "image-compress"), {
+    waitUntil: "networkidle",
+  });
+  const photo = "e2e/fixtures/photo.jpg";
+  await page.locator("main input[type=file]").setInputFiles([photo, photo]);
+  await page.getByRole("button", { name: "ضغط صورتين" }).click();
+  await expect(
+    page.getByRole("heading", { name: "الصورتان جاهزتان" }),
+  ).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "تنزيل صورتين في ملف ZIP" }).click(),
+  ]);
+  const names = unzip(readFileSync(await download.path())).map(
+    ({ name }) => name,
+  );
+  expect(names).toEqual([
+    "photo-compressed.jpg",
+    "photo-compressed (2).jpg",
+  ]);
 });
 
 test("nothing from the preview reaches production", () => {

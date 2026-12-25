@@ -36,7 +36,16 @@ export default function ToolPreview() {
     <>
       <ToolPage
         tool={tool}
-        ads={!["working", "error", "worst-case"].includes(state)}
+        ads={
+          ![
+            "working",
+            "error",
+            "too-many-pixels",
+            "damaged",
+            "stopped",
+            "worst-case",
+          ].includes(state)
+        }
       >
         <PreviewPanel locale={tool.locale} state={state} />
       </ToolPage>

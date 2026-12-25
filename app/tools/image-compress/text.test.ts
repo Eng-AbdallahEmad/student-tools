@@ -4,8 +4,8 @@ import { locales } from "../../i18n/locales";
 import { resultBubbles } from "./quantity";
 import { compressText } from "./text";
 
-const KB = 1024;
-const MB = 1024 * KB;
+const KB = 1000;
+const MB = 1000 * KB;
 
 describe.each(locales)("%s captions tell the true share", (locale) => {
   const t = compressText[locale];

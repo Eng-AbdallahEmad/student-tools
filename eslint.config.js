@@ -48,4 +48,9 @@ export default defineConfig(
     files: ["**/*.{js,mjs}"],
     languageOptions: { globals: globals.node },
   },
+  {
+    // Parts of these scripts run inside Chrome.
+    files: ["scripts/{compare-crops,make-limit-images}.mjs", "e2e/fixtures/*"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
 );

@@ -5,21 +5,23 @@ import { toolPath } from "../../../site/paths";
 import {
   ChosenPanel,
   DonePanel,
+  KeptPanel,
   LowerClarityPanel,
+  ProblemPanel,
   TargetMissedPanel,
   TooLargePanel,
   WorkingPanel,
 } from "../panels";
 import sampleClear from "./sample-clear.jpg";
 import sampleLower from "./sample-lower.jpg";
-import { defaultTargetBytes, type TargetBytes } from "../target-size";
+import { firstAnswer, type Goal, type SizeAnswer } from "../goal";
 import { previewPath, type PreviewState } from "./states";
 
 // Sample data for looking at the design. Nothing here is a real result, and no
 // file is read. This module must never be part of the production build.
 
-const KB = 1024;
-const MB = 1024 * KB;
+const KB = 1000;
+const MB = 1000 * KB;
 
 const photo = {
   name: "واجب_الإحصاء_صفحة_1_IMG_20261214.jpg",
@@ -46,14 +48,29 @@ const hard = {
     name: "Lab 3 (نهائي) - قياس الجهد v2.1 [copy] (1).webp",
     bytes: 48 * MB,
   },
-  dated: { name: "واجب 14-12-2026 نهائي.jpg", bytes: 1023.7 * KB },
-  emoji: { name: "🎓 حفل التخرج ❤️.png", bytes: 1.4 * 1024 * MB },
+  dated: { name: "واجب 14-12-2026 نهائي.jpg", bytes: 999.7 * KB },
+  emoji: { name: "🎓 حفل التخرج ❤️.png", bytes: 1.4 * 1000 * MB },
 };
 
 const untested: Localized<string> = {
   ar: "رقم مؤقت",
   en: "not tested yet",
 };
+
+const under500: Goal = { by: "size", bytes: 500 * KB };
+
+function answerFor(state: PreviewState): SizeAnswer {
+  switch (state) {
+    case "worst-case":
+      return { ...firstAnswer, choice: 200 * KB };
+    case "other-size":
+      return { ...firstAnswer, choice: "other" };
+    case "quality":
+      return { ...firstAnswer, choice: "other", otherBy: "quality" };
+    default:
+      return firstAnswer;
+  }
+}
 
 export function PreviewPanel({
   locale,
@@ -62,9 +79,7 @@ export function PreviewPanel({
   locale: Locale;
   state: PreviewState;
 }) {
-  const [targetBytes, setTargetBytes] = useState<TargetBytes>(
-    state === "worst-case" ? 200 * KB : defaultTargetBytes,
-  );
+  const [answer, setAnswer] = useState(answerFor(state));
   const go = (next: PreviewState) => () =>
     window.location.assign(previewPath(locale, next));
   const restart = () =>
@@ -72,12 +87,14 @@ export function PreviewPanel({
 
   switch (state) {
     case "chosen":
+    case "other-size":
+    case "quality":
       return (
         <ChosenPanel
           locale={locale}
           file={photo}
-          targetBytes={targetBytes}
-          onTargetChange={setTargetBytes}
+          answer={answer}
+          onAnswer={setAnswer}
           onStart={go("working")}
           onFiles={go("chosen")}
         />
@@ -97,7 +114,8 @@ export function PreviewPanel({
           locale={locale}
           file={photo}
           resultBytes={463 * KB}
-          targetBytes={500 * KB}
+          goal={under500}
+          changes={{ dimensions: { now: [2268, 3024], before: [3024, 4032] } }}
           onAnother={restart}
         />
       );
@@ -108,6 +126,7 @@ export function PreviewPanel({
           file={plan}
           resultBytes={312 * KB}
           targetBytes={200 * KB}
+          changes={{ type: { from: "PNG", to: "JPG" } }}
           onGoSmaller={go("lower-clarity")}
         />
       );
@@ -117,7 +136,27 @@ export function PreviewPanel({
           locale={locale}
           current={{ src: sampleClear, bytes: 312 * KB }}
           smaller={{ src: sampleLower, bytes: 196 * KB }}
+          targetBytes={200 * KB}
           onBack={go("target-missed")}
+        />
+      );
+    case "kept":
+      return (
+        <KeptPanel
+          locale={locale}
+          file={{ ...photo, bytes: 412 * KB }}
+          goal={under500}
+          onAnother={restart}
+        />
+      );
+    case "not-smaller":
+      return (
+        <KeptPanel
+          locale={locale}
+          file={{ ...plan, bytes: 612 * KB }}
+          goal={under500}
+          onGoSmaller={go("lower-clarity")}
+          onAnother={restart}
         />
       );
     case "error":
@@ -125,8 +164,37 @@ export function PreviewPanel({
         <TooLargePanel
           locale={locale}
           file={scan}
-          limitBytes={50 * MB}
+          over={{ by: "bytes", limit: 50 * MB }}
           limitNote={untested[locale]}
+          onFiles={go("chosen")}
+        />
+      );
+    case "too-many-pixels":
+      return (
+        <TooLargePanel
+          locale={locale}
+          file={{ ...photo, bytes: 30.4 * MB }}
+          over={{ by: "pixels", limit: 50e6, width: 12000, height: 9000 }}
+          limitNote={untested[locale]}
+          onFiles={go("chosen")}
+        />
+      );
+    case "damaged":
+      return (
+        <ProblemPanel
+          locale={locale}
+          file={photo}
+          problem="damaged"
+          onFiles={go("chosen")}
+        />
+      );
+    case "stopped":
+      return (
+        <ProblemPanel
+          locale={locale}
+          file={plan}
+          problem="stuck"
+          onTryAgain={go("working")}
           onFiles={go("chosen")}
         />
       );
@@ -136,8 +204,8 @@ export function PreviewPanel({
           <ChosenPanel
             locale={locale}
             file={hard.longArabic}
-            targetBytes={targetBytes}
-            onTargetChange={setTargetBytes}
+            answer={answer}
+            onAnswer={setAnswer}
           />
           <WorkingPanel
             locale={locale}
@@ -148,13 +216,13 @@ export function PreviewPanel({
             locale={locale}
             file={hard.dated}
             resultBytes={499.8 * KB}
-            targetBytes={500 * KB}
+            goal={under500}
           />
           <DonePanel
             locale={locale}
             file={hard.noExtension}
             resultBytes={96 * KB}
-            targetBytes={100 * KB}
+            goal={{ by: "size", bytes: 100 * KB }}
           />
           <TargetMissedPanel
             locale={locale}
@@ -165,7 +233,7 @@ export function PreviewPanel({
           <TooLargePanel
             locale={locale}
             file={hard.emoji}
-            limitBytes={50 * MB}
+            over={{ by: "bytes", limit: 50 * MB }}
             limitNote={untested[locale]}
           />
         </>

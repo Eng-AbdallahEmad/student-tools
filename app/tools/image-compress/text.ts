@@ -1,6 +1,10 @@
 import { ltr } from "../../i18n/bidi";
 import type { Localized } from "../../i18n/locales";
+import type { FileProblem } from "../shared/image-info";
+import type { JobErrorCode } from "../shared/job-error";
 import type { ResultShare } from "./quantity";
+
+export type Problem = FileProblem | JobErrorCode;
 
 function bubblesAr(count: number): string {
   if (count === 1) return "دائرة واحدة";
@@ -8,10 +12,63 @@ function bubblesAr(count: number): string {
   return count <= 10 ? `${count} دوائر` : `${count} دائرة`;
 }
 
+/** What happened, why, and what helps. */
+interface ProblemText {
+  title: string;
+  text: string;
+}
+
+const pixels = (width: number, height: number) => ltr(`${width}×${height}`);
+
+const problemsAr: Record<Problem, ProblemText> = {
+  empty: {
+    title: "الملف فارغ",
+    text: "حجم الملف صفر، وربما لم يكتمل تنزيله. قد يفيد تنزيله أو نقله من جديد.",
+  },
+  "wrong-type": {
+    title: "هذا النوع من الملفات غير مدعوم",
+    text: "تقبل هذه الأداة صور JPG وPNG وWebP. صور HEIC غير مدعومة حاليًا.",
+  },
+  animated: {
+    title: "الصورة متحركة",
+    text: "ضغط هذه الصورة يوقف حركتها، لذلك لا تقبلها الأداة.",
+  },
+  damaged: {
+    title: "تعذّر فتح الصورة",
+    text: "قد يكون الملف تالفًا أو غير مكتمل. قد يفيد تنزيله أو نقله من جديد.",
+  },
+  unreadable: {
+    title: "تعذّرت قراءة الملف",
+    text: "ربما نُقل الملف أو حُذف بعد اختياره. قد يفيد اختياره من جديد.",
+  },
+  unsupported: {
+    title: "هذا المتصفح أقدم من المطلوب",
+    text: `تعمل الأداة على Chrome ${ltr("111")} أو Safari ${ltr("16.4")} أو Firefox ${ltr("128")} وما بعدها. قد يفيد تحديث المتصفح.`,
+  },
+  load: {
+    title: "لم يكتمل تحميل الأداة",
+    text: "يحتاج بدء الضغط إلى اتصال بالإنترنت، لتحميل الأداة فقط. لا تُرفع الصورة.",
+  },
+  stuck: {
+    title: "توقف الضغط",
+    text: "قد تكون الصورة أكبر مما يتحمله هذا الجهاز. قد يفيد إغلاق التطبيقات الأخرى.",
+  },
+  failed: {
+    title: "توقف الضغط",
+    text: "قد تكون الصورة أكبر مما يتحمله هذا الجهاز. قد يفيد إغلاق التطبيقات الأخرى.",
+  },
+};
+
 const ar = {
   size: "الحجم المطلوب",
   under: "أقل من",
   otherSize: "حجم آخر",
+  typedRange: (min: number, max: number) =>
+    `رقم صحيح من ${ltr(String(min))} إلى ${ltr(String(max))}.`,
+  quality: "الجودة:",
+  qualityNote: "لا يُعرف الحجم إلا بعد الضغط.",
+  useQuality: "تحديد الجودة",
+  useSize: "تحديد الحجم",
   images: "الصور",
   image: "الصورة",
   choose: "اختيار الصور",
@@ -32,6 +89,11 @@ const ar = {
   after: "بعد",
   done: "الصورة جاهزة",
   met: (size: string) => `أقل من ${ltr(size)}، كما هو مطلوب`,
+  atQuality: (percent: number) => `بجودة ${ltr(`${percent}%`)}، كما هو مطلوب`,
+  sizeNow: (size: string) => `الحجم الآن ${ltr(size)}.`,
+  newType: (from: string, to: string) => `تغيّر النوع من ${from} إلى ${to}.`,
+  newDimensions: (now: [number, number], before: [number, number]) =>
+    `الأبعاد الآن ${pixels(...now)} بدلًا من ${pixels(...before)}.`,
   left: ({ left, smallerBy, underOne }: ResultShare) => {
     if (underOne) {
       return `بقي أقل من ${ltr("1%")} من حجم الصورة، وتمثله دائرة واحدة.`;
@@ -53,17 +115,29 @@ const ar = {
     return `${share} التصغير أكثر من ذلك قد يجعل الكتابة غير مقروءة.`;
   },
   goSmaller: "تصغير أكثر مع وضوح أقل",
+  smallest: "هذا أصغر حجم يمكن الوصول إليه هنا.",
+  keptUnder: "الصورة أقل من الحجم المطلوب بالفعل",
+  keptUnderWhy: "لا تحتاج إلى ضغط. يمكن استخدام الملف الأصلي كما هو.",
+  keptLarger: "لم تصبح الصورة أصغر",
+  keptLargerWhy: "الصورة مضغوطة من قبل، لذلك بقي الملف الأصلي كما هو.",
+  keptTrySize: "قد يفيد تحديد حجم مطلوب، لأنه يصغّر الأبعاد أيضًا.",
   lower: "هذه النسخة أقل وضوحًا",
   lowerWarning: "قد يصعب قراءة الكتابة الصغيرة.",
   lowerAdvice: "يُفضّل التأكد من المعاينة قبل التنزيل.",
+  stillOver: (size: string) => `ما زالت فوق الحجم المطلوب: أقل من ${ltr(size)}.`,
   current: "الحالية",
   smaller: "الأصغر",
   samePart: "الجزء نفسه من الصورة في النسختين.",
-  clearAlt: "جزء من الصورة، والكتابة فيه واضحة",
-  lowerAlt: "الجزء نفسه، والكتابة فيه أقل وضوحًا",
+  clearAlt: "جزء من النسخة الحالية",
+  lowerAlt: "الجزء نفسه من النسخة الأصغر، بوضوح أقل",
+  noPreview: "تعذّر عرض المعاينة. يُفضّل فتح الصورة بعد التنزيل والتأكد منها.",
   back: (size: string) => `العودة إلى نسخة ${ltr(size)}`,
   downloadLower: (size: string) => `تنزيل النسخة الأقل وضوحًا، ${ltr(size)}`,
   tooLarge: "الملف أكبر من الحجم المسموح",
+  tooManyPixels: "أبعاد الصورة أكبر من المسموح",
+  dimensionsAre: (width: number, height: number, megapixels: string) =>
+    `أبعاد الصورة ${pixels(width, height)}، أي ${ltr(megapixels)} ميجابكسل.`,
+  megapixels: (count: string) => `${ltr(count)} ميجابكسل`,
   limitIs: "حد هذه الأداة على هذا الجهاز",
   notCollege: "هذا حد الأداة، وليس حد موقع الكلية.",
   firstFix: "الحل الأول:",
@@ -71,6 +145,8 @@ const ar = {
     "تصغير أبعاد الصورة من البرنامج أو التطبيق الذي أنشأها، ثم اختيارها من جديد.",
   chooseOther: "اختيار صورة أخرى",
   notCompressed: "لم تُضغط الصورة، والملف الأصلي لم يتغيّر.",
+  tryAgain: "المحاولة من جديد",
+  problems: problemsAr,
 };
 
 export type CompressText = typeof ar;
@@ -78,10 +154,54 @@ export type CompressText = typeof ar;
 const bubblesEn = (count: number) =>
   count === 1 ? "1 bubble" : `${count} bubbles`;
 
+const problemsEn: Record<Problem, ProblemText> = {
+  empty: {
+    title: "The file is empty",
+    text: "Its size is zero. The download may not have finished. Downloading or copying it again may help.",
+  },
+  "wrong-type": {
+    title: "This type of file is not supported",
+    text: "This tool accepts JPG, PNG and WebP images. HEIC photos are not supported yet.",
+  },
+  animated: {
+    title: "The image is animated",
+    text: "Compressing it would stop the animation, so the tool does not accept it.",
+  },
+  damaged: {
+    title: "The image could not be opened",
+    text: "The file may be damaged or incomplete. Downloading or copying it again may help.",
+  },
+  unreadable: {
+    title: "The file could not be read",
+    text: "It may have been moved or deleted after you chose it. Choosing it again may help.",
+  },
+  unsupported: {
+    title: "This browser is too old",
+    text: "The tool works in Chrome 111, Safari 16.4, Firefox 128 and later. Updating the browser may help.",
+  },
+  load: {
+    title: "The tool did not finish loading",
+    text: "Starting needs an internet connection, only to load the tool. The image is not uploaded.",
+  },
+  stuck: {
+    title: "The compression stopped",
+    text: "The image may be more than this device can handle. Closing other apps may help.",
+  },
+  failed: {
+    title: "The compression stopped",
+    text: "The image may be more than this device can handle. Closing other apps may help.",
+  },
+};
+
 const en: CompressText = {
   size: "Target size",
   under: "Under",
   otherSize: "Other size",
+  typedRange: (min, max) => `A whole number from ${min} to ${max}.`,
+  quality: "Quality:",
+  qualityNote: "The size is known only after compressing.",
+  useQuality: "Set a quality",
+  useSize: "Set a size",
   images: "Images",
   image: "Image",
   choose: "Choose images",
@@ -102,6 +222,11 @@ const en: CompressText = {
   after: "After",
   done: "The image is ready",
   met: (size) => `Under ${size}, as requested`,
+  atQuality: (percent) => `At ${percent}% quality, as requested`,
+  sizeNow: (size) => `The size is now ${size}.`,
+  newType: (from, to) => `The type changed from ${from} to ${to}.`,
+  newDimensions: (now, before) =>
+    `The dimensions are now ${now.join("×")} instead of ${before.join("×")}.`,
   left: ({ left, smallerBy, underOne }) => {
     if (underOne) {
       return "Less than 1% of the image size is left, shown as one bubble.";
@@ -123,17 +248,31 @@ const en: CompressText = {
     return `${share} Going smaller may make the writing unreadable.`;
   },
   goSmaller: "Make it smaller, with less clarity",
+  smallest: "This is the smallest size this tool can reach.",
+  keptUnder: "The image is already under the target size",
+  keptUnderWhy: "It needs no compression. You can use the original file as it is.",
+  keptLarger: "The image did not get smaller",
+  keptLargerWhy: "It is already compressed, so the original file was kept.",
+  keptTrySize:
+    "Setting a target size may help, because it also reduces the dimensions.",
   lower: "This version is less clear",
   lowerWarning: "Small writing may be hard to read.",
   lowerAdvice: "Check the preview before you download.",
+  stillOver: (size) => `It is still over the target: under ${size}.`,
   current: "Current",
   smaller: "Smaller",
   samePart: "The same part of the image in both versions.",
-  clearAlt: "Part of the image, with clear writing",
-  lowerAlt: "The same part, with less clear writing",
+  clearAlt: "Part of the current version",
+  lowerAlt: "The same part of the smaller version, less clear",
+  noPreview:
+    "The preview could not be shown. Open the image after the download to check it.",
   back: (size) => `Back to the ${size} version`,
   downloadLower: (size) => `Download the less clear version, ${size}`,
   tooLarge: "The file is larger than the allowed size",
+  tooManyPixels: "The image dimensions are larger than allowed",
+  dimensionsAre: (width, height, megapixels) =>
+    `The image is ${width}×${height}, which is ${megapixels} megapixels.`,
+  megapixels: (count) => `${count} megapixels`,
   limitIs: "The limit of this tool on this device is",
   notCollege: "This is the tool's limit, not the college's.",
   firstFix: "First fix:",
@@ -142,6 +281,8 @@ const en: CompressText = {
   chooseOther: "Choose another image",
   notCompressed:
     "The image was not compressed, and the original has not changed.",
+  tryAgain: "Try again",
+  problems: problemsEn,
 };
 
 export const compressText: Localized<CompressText> = { ar, en };

@@ -32,7 +32,7 @@ export function NumberedSection({
   const id = useId();
   return (
     <section aria-labelledby={id} className="border-t-2 border-line">
-      <h2 id={id} className={`${bar} bg-tint`}>
+      <h2 id={id} tabIndex={-1} className={`${bar} bg-tint`}>
         <StepNumber>{number}</StepNumber>
         {title}
       </h2>
@@ -110,14 +110,18 @@ export function StatusSection({
       aria-labelledby={id}
       className={`border-t-2 ${look.edge} desk:first:border-t-0`}
     >
-      <h2 id={id} className={`${bar} ${look.bar}`}>
-        {look.icon && (
-          <span className={`mt-0.5 desk:mt-1 ${look.inset}`}>
-            <Icon name={look.icon} />
-          </span>
-        )}
-        <span role={tone === "danger" ? "alert" : "status"}>{title}</span>
-      </h2>
+      {/* Around the heading, not in it: a heading gets no name from a live
+          region, and the keyboard focus lands on it. */}
+      <div role={tone === "danger" ? "alert" : "status"}>
+        <h2 id={id} tabIndex={-1} className={`${bar} ${look.bar}`}>
+          {look.icon && (
+            <span className={`mt-0.5 desk:mt-1 ${look.inset}`}>
+              <Icon name={look.icon} />
+            </span>
+          )}
+          {title}
+        </h2>
+      </div>
       <div className={body}>{children}</div>
     </section>
   );

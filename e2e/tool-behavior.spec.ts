@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
@@ -7,11 +7,11 @@ import { previewPath } from "../app/tools/image-compress/preview/states";
 import { previewUrl } from "./servers";
 
 const tool = previewUrl + toolPath("ar", "image-compress");
-const KB = 1024;
+const KB = 1000;
 const image = (name: string) => ({
   name,
   mimeType: "image/jpeg",
-  buffer: Buffer.alloc(3 * KB * KB),
+  buffer: readFileSync("e2e/fixtures/photo.jpg"),
 });
 const size = (page: Page, bytes: number) =>
   page.locator(`input[type=radio][value="${bytes}"]`);

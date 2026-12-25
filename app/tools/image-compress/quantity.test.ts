@@ -2,13 +2,13 @@ import { expect, test } from "vitest";
 
 import { excessBubbles, resultBubbles, targetBubbles } from "./quantity";
 
-const KB = 1024;
-const MB = 1024 * KB;
+const KB = 1000;
+const MB = 1000 * KB;
 
 test("a result under the target has no bubbles over it", () => {
   expect(
     resultBubbles({ original: 4.8 * MB, result: 463 * KB, target: 500 * KB }),
-  ).toEqual({ left: 9, over: 0, smallerBy: 91, underOne: false });
+  ).toEqual({ left: 10, over: 0, smallerBy: 90, underOne: false });
 });
 
 test("a missed target shows how much is over it", () => {

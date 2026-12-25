@@ -4,11 +4,18 @@ import { toolPath } from "../../../site/paths";
 /** The empty state is the tool page itself. The others need a file or a result. */
 export const previewStates = [
   "chosen",
+  "other-size",
+  "quality",
   "working",
   "done",
   "target-missed",
   "lower-clarity",
+  "kept",
+  "not-smaller",
   "error",
+  "too-many-pixels",
+  "damaged",
+  "stopped",
   // Names and sizes that real files have and good-looking samples do not.
   "worst-case",
 ] as const;

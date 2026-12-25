@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 
+import { firstAnswer } from "./goal";
 import {
   ChosenPanel,
   DonePanel,
@@ -9,8 +10,8 @@ import {
   TooLargePanel,
 } from "./panels";
 
-const KB = 1024;
-const MB = 1024 * KB;
+const KB = 1000;
+const MB = 1000 * KB;
 
 const textOf = (html: string) =>
   html.replace(/<[^>]*>/g, " ").replace(/[\u2066\u2069]/g, "");
@@ -27,7 +28,7 @@ describe("the size question shows the size in use", () => {
       createElement(ChosenPanel, {
         locale: "ar",
         file: { name: "a.jpg", bytes: 5 * MB },
-        targetBytes,
+        answer: { ...firstAnswer, choice: targetBytes },
       }),
     );
     const checked = html.match(/<input[^>]*checked=""[^>]*>/g) ?? [];
@@ -48,7 +49,7 @@ describe("different sizes never look equal, and share one unit", () => {
         }),
       ),
     );
-    expect(sizes).toEqual(["48 MB", "1024.4 KB", "1024 KB", "1024.4 KB"]);
+    expect(sizes).toEqual(["48 MB", "1000.4 KB", "1000 KB", "1000.4 KB"]);
   });
 
   test("a result just under a 1 MB target", () => {
@@ -57,12 +58,12 @@ describe("different sizes never look equal, and share one unit", () => {
         createElement(DonePanel, {
           locale: "ar",
           file: { name: "a.jpg", bytes: 48 * MB },
-          resultBytes: 1023.7 * KB,
-          targetBytes: MB,
+          resultBytes: 999.7 * KB,
+          goal: { by: "size", bytes: MB },
         }),
       ),
     );
-    expect(sizes).toEqual(["48 MB", "1023.7 KB", "1024 KB"]);
+    expect(sizes).toEqual(["48 MB", "999.7 KB", "1000 KB"]);
   });
 
   test("a file 400 bytes over a 50 MB limit", () => {
@@ -71,11 +72,11 @@ describe("different sizes never look equal, and share one unit", () => {
         createElement(TooLargePanel, {
           locale: "ar",
           file: { name: "a.jpg", bytes: 50 * MB + 400 },
-          limitBytes: 50 * MB,
+          over: { by: "bytes", limit: 50 * MB },
         }),
       ),
     );
-    expect(sizes).toEqual(["51200.4 KB", "51200 KB"]);
+    expect(sizes).toEqual(["50000.4 KB", "50000 KB"]);
   });
 
   test("a chosen file beside the size choices", () => {
@@ -84,10 +85,10 @@ describe("different sizes never look equal, and share one unit", () => {
         createElement(ChosenPanel, {
           locale: "ar",
           file: { name: "a.jpg", bytes: MB + 400 },
-          targetBytes: MB,
+          answer: { ...firstAnswer, choice: MB },
         }),
       ),
     );
-    expect(sizes).toEqual(["200 KB", "500 KB", "1024 KB", "1024.4 KB"]);
+    expect(sizes).toEqual(["200 KB", "500 KB", "1000 KB", "1000.4 KB"]);
   });
 });

@@ -26,10 +26,11 @@ export interface ResultShare {
 export function resultBubbles(sizes: {
   original: number;
   result: number;
+  /** Infinity when the student asked for a quality, not for a size. */
   target: number;
 }): ResultShare {
   const left = percent(sizes.result, sizes.original);
-  const missed = sizes.result > sizes.target;
+  const missed = sizes.result >= sizes.target;
   const over = missed
     ? Math.max(1, left - targetBubbles(sizes.target, sizes.original))
     : 0;

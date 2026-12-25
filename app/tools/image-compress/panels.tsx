@@ -56,11 +56,14 @@ export function ChosenPanel({
   onAnswer,
   onStart,
   onFiles,
+  heic,
   earlierBytes,
   onBack,
 }: {
   locale: Locale;
   file: ImageFile;
+  /** The result will be a JPG, whatever the size is now. */
+  heic?: boolean;
   onStart?: (goal: Goal) => void;
   onFiles?: FilesHandler;
   /** Size of the result for another goal, which is not lost. */
@@ -84,10 +87,14 @@ export function ChosenPanel({
         <FileLine name={file.name} size={fileSize} oneLine />
         <QuantityGrid filled={100} />
         <Caption>
-          {goal?.by === "quality" ? t.qualityNote : t.eachBubble}{" "}
+          {heic
+            ? t.heicToJpg
+            : goal?.by === "quality"
+              ? t.qualityNote
+              : t.eachBubble}{" "}
           {goal?.by === "size" &&
             (file.bytes < goal.bytes
-              ? t.alreadyUnder
+              ? !heic && t.alreadyUnder
               : t.targetIs(targetBubbles(goal.bytes, file.bytes)))}
         </Caption>
         <Actions>
@@ -161,8 +168,14 @@ export function DonePanel({
           {goal.by === "size" ? t.met(target) : t.atQuality(goal.percent)}
         </p>
       )}
-      <QuantityGrid filled={share.left} erasing />
-      <Caption>{t.left(share)}</Caption>
+      {resultBytes < file.bytes ? (
+        <>
+          <QuantityGrid filled={share.left} erasing />
+          <Caption>{t.left(share)}</Caption>
+        </>
+      ) : (
+        <p>{t.jpgLarger}</p>
+      )}
       <ChangeNotes t={t} changes={changes} />
       <Actions>
         <Button icon="download" onClick={onDownload}>
@@ -213,19 +226,26 @@ export function TargetMissedPanel({
     result: resultBytes,
     target: targetBytes,
   });
+  // Only a HEIC photo can get larger, because it always becomes a JPG.
+  const larger = resultBytes >= file.bytes;
   return (
-    <StatusSection tone="warning" title={t.missed}>
+    <StatusSection tone="warning" title={larger ? t.missedLarger : t.missed}>
       <FileName name={file.name} />
       <BeforeAfter t={t} original={original} result={result} />
       <p className="font-bold text-warning desk:text-lead">
         {t.wanted(target)}
       </p>
-      <QuantityGrid
-        filled={share.left - share.over}
-        over={share.over}
-        erasing
-      />
-      <Caption>{smallest ? t.smallest : t.missedWhy(share)}</Caption>
+      {!larger && (
+        <QuantityGrid
+          filled={share.left - share.over}
+          over={share.over}
+          erasing
+        />
+      )}
+      <Caption>
+        {larger && t.jpgLarger}{" "}
+        {smallest ? t.smallest : !larger && t.missedWhy(share)}
+      </Caption>
       <Actions>
         <Button icon="download" onClick={onDownload}>
           {t.downloadSize(result)}

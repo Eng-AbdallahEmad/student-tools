@@ -20,6 +20,7 @@ import {
   type Version,
 } from "../shared/image-file";
 import {
+  DecoderCredits,
   FirstChoice,
   ProblemPanel,
   ProgressFigure,
@@ -32,6 +33,7 @@ import {
   ChangeNotes,
   FileLine,
 } from "../shared/image-parts";
+import { typeName } from "../shared/image-info";
 import { JobError } from "../shared/job-error";
 import type { OverLimit } from "../shared/limits";
 import { saveVersion } from "../shared/several";
@@ -138,7 +140,7 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
             step.update({ name: "working", opened, cut, share }),
         },
       );
-      const version = withChanges(check.info.type, image);
+      const version = withChanges(typeName(check.info), image);
       step.update({ name: "done", opened, cut, version });
     } catch (error) {
       const problem = problemOf(error);
@@ -228,6 +230,7 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
         const { shown } = opened.chosen;
         const [before, after] = formatSizes([shown.bytes, version.bytes]);
         const { width, height } = version;
+        const { type } = version.changes;
         return (
           <StatusSection tone="success" title={t.done}>
             <FileName name={shown.name} />
@@ -236,13 +239,14 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
               alt={t.resultAlt}
               width={width}
               height={height}
-              className="h-36 w-auto max-w-full justify-self-start border-2 border-line object-contain desk:h-60"
+              className={`${type ? "h-24" : "h-36"} w-auto max-w-full justify-self-start border-2 border-line object-contain desk:h-60`}
             />
             <BeforeAfter
               t={t}
               original={`${opened.original.width}×${opened.original.height}`}
               result={`${width}×${height}`}
             />
+            <ChangeNotes t={t} changes={{ type }} />
             <Actions>
               <Button
                 icon="download"
@@ -263,7 +267,6 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
                 {t.another}
               </Button>
             </Actions>
-            <ChangeNotes t={t} changes={{ type: version.changes.type }} />
             <Caption>
               {t.fileSize(before, after)} {t.unchanged}
             </Caption>
@@ -310,7 +313,7 @@ export function ImageCrop({ tool }: { tool: ToolData }) {
         : "";
   const ads = ["empty", "editing", "done"].includes(state.name);
   return (
-    <ToolPage tool={tool} ads={ads}>
+    <ToolPage tool={tool} ads={ads} credits={<DecoderCredits t={t} />}>
       <ToolStage state={state.name} announcement={announcement}>
         <div ref={editor} className="desk:*:first:border-t-0">
           {panel()}

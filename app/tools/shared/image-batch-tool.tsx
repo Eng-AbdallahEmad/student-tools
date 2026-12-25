@@ -30,13 +30,13 @@ import {
   type Describe,
 } from "./batch-panels";
 import {
+  DecoderCredits,
   FirstChoice,
   ProblemPanel,
   TooLargePanel,
   WorkingPanel,
 } from "./image-panels";
-import { accept as usualTypes, Caption, FileLine } from "./image-parts";
-import type { FileCheck } from "./image-info";
+import { accept, Caption, FileLine } from "./image-parts";
 import type { ImageText } from "./image-text";
 import {
   itemSaver,
@@ -61,9 +61,6 @@ export interface BatchToolSpec<Goal, Done extends Finished> {
   nameOf: NameOf;
   zipName: string;
   save: ReturnType<typeof itemSaver>;
-  /** The file types that the tool opens. */
-  accept?: string;
-  check?: (file: Blob) => Promise<FileCheck>;
 }
 
 export const batchToolSpec = <Goal, Done extends Finished>(
@@ -87,7 +84,6 @@ export function ImageBatchTool<Goal, Done extends Finished>({
   advice,
   one,
   several: summary,
-  credits,
 }: {
   tool: ToolData;
   t: BatchToolText;
@@ -107,11 +103,9 @@ export function ImageBatchTool<Goal, Done extends Finished>({
     items: BatchItem<Done>[],
     goal: Goal,
   ) => { warning?: boolean; children: ReactNode };
-  /** Whose work the tool uses, at the end of the page. */
-  credits?: ReactNode;
 }) {
   const { locale, text } = tool;
-  const { accept = usualTypes, save } = spec;
+  const { save } = spec;
   type State = { name: "empty" } | SeveralState<Goal, Done>;
   const [state, steps] = useSteps<State>({ name: "empty" });
   const several = severalSteps<State, Goal, Done>({ steps, ...spec });
@@ -121,7 +115,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
   function problemPanel(from: SeveralState<Goal, Done>): ReactNode {
     const [item] = from.items;
     const { state: itemState, shown } = item;
-    const files = { accept, onFiles: several.choose };
+    const files = { onFiles: several.choose };
     if (itemState.name === "too-large") {
       return (
         <TooLargePanel t={t} file={shown} over={itemState.over} {...files} />
@@ -166,7 +160,6 @@ export function ImageBatchTool<Goal, Done extends Finished>({
             <NumberedSection number={2} title={t.images}>
               <FirstChoice
                 t={t}
-                accept={accept}
                 privacy={text.privacy ?? getMessages(locale).tool.privacy}
                 onFiles={several.choose}
               />
@@ -246,7 +239,6 @@ export function ImageBatchTool<Goal, Done extends Finished>({
                 number={2}
                 items={items}
                 totalSize={totalSize}
-                accept={accept}
                 onStart={start}
                 onFiles={several.choose}
                 onBack={back}
@@ -337,7 +329,7 @@ export function ImageBatchTool<Goal, Done extends Finished>({
   const ads =
     state.name === "empty" || (kind !== "working" && !showsProblem(state));
   return (
-    <ToolPage tool={tool} ads={ads} credits={credits}>
+    <ToolPage tool={tool} ads={ads} credits={<DecoderCredits t={t} />}>
       <ToolStage state={kind} announcement={announcement()}>
         {node}
       </ToolStage>

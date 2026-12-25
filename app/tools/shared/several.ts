@@ -15,7 +15,6 @@ import {
   type Work,
 } from "./batch";
 import type { Chosen, Problem, Version } from "./image-file";
-import type { FileCheck } from "./image-info";
 import { saveFile } from "./save-file";
 import type { createSteps } from "./use-steps";
 import { makeZip } from "./zip";
@@ -81,14 +80,12 @@ export function severalSteps<
 >({
   steps: allSteps,
   work,
-  check,
   nameOf,
   zipName,
 }: {
   /** The steps of the tool, which must include the SeveralState steps. */
   steps: Steps<State | SeveralState<Goal, Done>>;
   work: Work<Goal, Done>;
-  check?: (file: Blob) => Promise<FileCheck>;
   nameOf: NameOf;
   zipName: string;
 }) {
@@ -98,10 +95,10 @@ export function severalSteps<
   const steps = allSteps as unknown as Steps<Own>;
 
   function choose(files: File[]) {
-    const items = batchFrom<Done>(files, check);
+    const items = batchFrom<Done>(files);
     const step = steps.go({ name: "several-chosen", items });
-    for (const { id, file, check: checked } of items) {
-      void checked.then((result) => {
+    for (const { id, file, check } of items) {
+      void check.then((result) => {
         const problem = problemFrom(file.size, result);
         const info = result.ok ? result.info : undefined;
         step.update((now) => {
@@ -142,7 +139,6 @@ export function severalSteps<
       goal,
       signal: step.signal,
       work,
-      check,
       onItem: (id: number, state: ItemState<Done>) =>
         update((now) => ({ ...now, items: withState(now.items, id, state) })),
       onProgress: (progress) => update((now) => ({ ...now, progress })),

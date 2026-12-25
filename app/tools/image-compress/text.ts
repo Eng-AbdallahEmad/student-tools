@@ -52,6 +52,9 @@ const ar = {
     return `بقيت ${bubblesAr(left)} من 100: الصورة أصغر بنسبة ${ltr(`${smallerBy}%`)}.`;
   },
   missed: "الصورة أصغر، لكنها فوق الحجم المطلوب",
+  missedLarger: "الصورة فوق الحجم المطلوب",
+  jpgLarger:
+    "ملف JPG أكبر من ملف HEIC الأصلي، لأن صور HEIC تحتاج إلى مساحة أقل.",
   wanted: (size: string) => `المطلوب: أقل من ${ltr(size)}`,
   missedWhy: ({ left, over, underOne }: ResultShare) => {
     const wanted = left - over;
@@ -135,6 +138,9 @@ const en: CompressText = {
     return `${left} of 100 bubbles left: the image is ${smallerBy}% smaller.`;
   },
   missed: "The image is smaller, but still over the target",
+  missedLarger: "The image is over the target",
+  jpgLarger:
+    "The JPG is larger than the HEIC original, because HEIC takes less space.",
   wanted: (size) => `Target: under ${size}`,
   missedWhy: ({ left, over, underOne }) => {
     const wanted = left - over;

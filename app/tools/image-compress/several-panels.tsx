@@ -101,7 +101,10 @@ export function SeveralChosenPanel({
         onFiles={onFiles}
         onBack={onBack}
       >
-        <Caption>{goal?.by === "quality" ? t.qualityNote : t.forEach}</Caption>
+        <Caption>
+          {goal?.by === "quality" ? t.qualityNote : t.forEach}{" "}
+          {items.some(({ info }) => info?.heic) && t.heicToJpg}
+        </Caption>
       </ChosenImages>
     </>
   );
@@ -201,8 +204,14 @@ export function SeveralDonePanel({
               </p>
             )
           )}
-          <QuantityGrid filled={share.left} erasing />
-          <Caption>{t.leftSeveral(share)}</Caption>
+          {summary.after < summary.before ? (
+            <>
+              <QuantityGrid filled={share.left} erasing />
+              <Caption>{t.leftSeveral(share)}</Caption>
+            </>
+          ) : (
+            <p>{t.jpgLarger}</p>
+          )}
         </>
       )}
       {noQuality && (

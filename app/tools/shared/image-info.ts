@@ -17,12 +17,16 @@ export interface ImageInfo {
   mayBeTransparent: boolean;
   /** True when EXIF turns the image on its side. */
   turned?: true;
-  /** Only for HEIC photos, which only some tools open. */
+  /** Only for HEIC photos, which are saved as JPG. */
   heic?: {
     /** The colors are Display P3, as in most iPhone photos. */
     wideColor: boolean;
   };
 }
+
+/** The type as the student knows it. */
+export const typeName = ({ type, heic }: ImageInfo): ImageType | "heic" =>
+  heic ? "heic" : type;
 
 /** The dimensions as people see them. */
 export const shownSize = ({ width, height, turned }: ImageInfo) =>
@@ -296,13 +300,7 @@ function found(
  * type that the phone reports can both be wrong, and a dropped file can be
  * anything. The image itself is not opened, so this is safe for any size.
  */
-export const checkImage = (file: Blob): Promise<FileCheck> =>
-  check(file, false);
-
-/** The same, for tools that also open HEIC photos. */
-export const checkPhoto = (file: Blob): Promise<FileCheck> => check(file, true);
-
-async function check(file: Blob, heic: boolean): Promise<FileCheck> {
+export async function checkImage(file: Blob): Promise<FileCheck> {
   if (file.size === 0) return refuse("empty");
   try {
     const reader = new Reader(file);
@@ -314,7 +312,7 @@ async function check(file: Blob, heic: boolean): Promise<FileCheck> {
     if (ascii(start, 0, 4) === "RIFF" && ascii(start, 8, 4) === "WEBP") {
       return await readWebp(reader);
     }
-    if (heic && (await isHeic(reader, start))) return await readHeic(reader);
+    if (await isHeic(reader, start)) return await readHeic(reader);
     return refuse("wrong-type");
   } catch {
     // The file was moved, deleted or changed after it was chosen.

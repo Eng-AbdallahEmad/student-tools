@@ -23,10 +23,10 @@ export interface Chosen {
   check: Promise<FileCheck>;
 }
 
-export const chosenFrom = (file: File, check = checkImage): Chosen => ({
+export const chosenFrom = (file: File): Chosen => ({
   file,
   shown: { name: readableName(file.name), bytes: file.size },
-  check: check(file),
+  check: checkImage(file),
 });
 
 /** An image that a tool made. */

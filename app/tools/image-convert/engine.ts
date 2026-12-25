@@ -1,7 +1,7 @@
 import { contextOf, drawn, release, type Canvas } from "../shared/image-canvas";
 import type { SavedImage } from "../shared/image-file";
 import type { ImageInfo, ImageType } from "../shared/image-info";
-import { openPhoto } from "../shared/open-photo";
+import { closePhoto, openPhoto } from "../shared/open-photo";
 import {
   drawable,
   encodeCanvas,
@@ -32,8 +32,7 @@ export async function convertImage(
   onProgress(0.5);
   const { width, height } = drawable(original.width, original.height);
   const canvas = drawn(photo, width, height);
-  if (photo instanceof ImageBitmap) photo.close();
-  else release(photo);
+  closePhoto(photo);
 
   const type = await savableType(to, canvas, info.mayBeTransparent);
   const whitened =

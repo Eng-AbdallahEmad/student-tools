@@ -42,9 +42,10 @@ export type Compress = (
 export const workWith =
   (compress: Compress): Work<Goal, CompressDone> =>
   async ({ file }, info, goal, options) => {
-    if (fitsAlready(file.size, goal)) return { name: "kept", under: true };
+    if (fitsAlready(file.size, goal, info))
+      return { name: "kept", under: true };
     const version = await compress(file, info, goal, options);
-    const verdict = judge(version.bytes, file.size, goal);
+    const verdict = judge(version.bytes, file.size, goal, info);
     return verdict === "kept"
       ? {
           name: "kept",

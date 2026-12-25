@@ -8,7 +8,7 @@ export const imageCompress: Tool = {
   text: {
     ar: {
       name: "ضغط الصور",
-      description: "تصغير حجم صور JPG وPNG وWebP قبل تسليمها أو إرسالها.",
+      description: "تصغير حجم صور HEIC وJPG وPNG وWebP قبل تسليمها أو إرسالها.",
       problem: "الصورة أكبر من الحجم المسموح",
       privacy: "تُضغط الصور على هذا الجهاز، ولا تُرفع إلى أي مكان.",
       steps: [
@@ -32,7 +32,7 @@ export const imageCompress: Tool = {
     en: {
       name: "Compress images",
       description:
-        "Make JPG, PNG and WebP images smaller before you submit or send them.",
+        "Make HEIC, JPG, PNG and WebP images smaller before you submit or send them.",
       problem: "The image is larger than the allowed size",
       privacy:
         "Images are compressed on this device and are not uploaded anywhere.",

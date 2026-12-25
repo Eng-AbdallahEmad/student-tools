@@ -1,4 +1,4 @@
-HEIC decoder used by the "Convert images" tool of this site
+HEIC decoder used by the image tools of this site
 ============================================================
 
 When a student chooses a HEIC photo and the browser cannot open it, this site

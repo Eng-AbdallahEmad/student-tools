@@ -1,6 +1,7 @@
-import { drawn, openImage, release } from "../shared/image-canvas";
+import { drawn, release } from "../shared/image-canvas";
 import type { SavedImage } from "../shared/image-file";
 import type { ImageInfo } from "../shared/image-info";
+import { closePhoto, openPhoto } from "../shared/open-photo";
 import { encodeCanvas, savableType } from "../shared/save-image";
 import { planSize, type Goal } from "./plan";
 
@@ -9,21 +10,22 @@ export interface Resized extends SavedImage {
   capped: boolean;
 }
 
-/** Null when the image already has these dimensions. */
+/** Null when the image already has these dimensions, and a type to keep. */
 export async function resizeImage(
   { file, info, goal }: { file: Blob; info: ImageInfo; goal: Goal },
   onProgress: (share: number) => void,
 ): Promise<Resized | null> {
-  const bitmap = await openImage(file, info);
-  const original = { width: bitmap.width, height: bitmap.height };
+  const photo = await openPhoto(file, info, () => onProgress(0));
+  const original = { width: photo.width, height: photo.height };
   const { width, height, enlarged, capped } = planSize(goal, original);
-  if (width === original.width && height === original.height) {
-    bitmap.close();
+  const same = width === original.width && height === original.height;
+  if (same && !info.heic) {
+    closePhoto(photo);
     return null;
   }
   onProgress(0.5);
-  const canvas = drawn(bitmap, width, height);
-  bitmap.close();
+  const canvas = drawn(photo, width, height);
+  closePhoto(photo);
   onProgress(0.7);
   const type = await savableType(info.type, canvas, info.mayBeTransparent);
   const image = await encodeCanvas(canvas, type);

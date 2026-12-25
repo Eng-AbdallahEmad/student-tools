@@ -35,10 +35,9 @@ export interface BatchItem<Done extends Finished = Finished> extends Chosen {
 
 export const batchFrom = <Done extends Finished>(
   files: File[],
-  check?: (file: Blob) => Promise<FileCheck>,
 ): BatchItem<Done>[] =>
   files.map((file, id) => ({
-    ...chosenFrom(file, check),
+    ...chosenFrom(file),
     id,
     state: { name: "waiting" },
   }));
@@ -110,11 +109,12 @@ async function runItem<Goal, Done extends Finished>(
   goal: Goal,
   work: Work<Goal, Done>,
   options: Parameters<Work<Goal, Done>>[3],
-  recheck: (file: Blob) => Promise<FileCheck>,
 ): Promise<ItemState<Done>> {
   const { file, state } = item;
   // A file that could not be read may be there again.
-  const check = await (state.name === "problem" ? recheck(file) : item.check);
+  const check = await (state.name === "problem"
+    ? checkImage(file)
+    : item.check);
   const problem = problemFrom(file.size, check);
   if (problem) return problem;
   if (!check.ok) return { name: "problem", problem: check.problem };
@@ -140,7 +140,6 @@ export async function runBatch<Goal, Done extends Finished>({
   goal,
   signal,
   work,
-  check = checkImage,
   onItem,
   onProgress,
 }: {
@@ -148,7 +147,6 @@ export async function runBatch<Goal, Done extends Finished>({
   goal: Goal;
   signal: AbortSignal;
   work: Work<Goal, Done>;
-  check?: (file: Blob) => Promise<FileCheck>;
   onItem: (id: number, state: ItemState<Done>) => void;
   onProgress: (progress: BatchProgress) => void;
 }): Promise<Problem | null> {
@@ -165,7 +163,7 @@ export async function runBatch<Goal, Done extends Finished>({
     report(0);
     onItem(item.id, { name: "working" });
     const options = { signal, onProgress: report };
-    const state = await runItem(item, goal, work, options, check);
+    const state = await runItem(item, goal, work, options);
     if (signal.aborted) return null;
     if (state.name === "problem" && stopsAll(state.problem)) {
       onItem(item.id, { name: "waiting" });

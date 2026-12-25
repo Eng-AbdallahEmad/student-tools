@@ -5,6 +5,7 @@ import { withChanges, type Changes, type Chosen } from "../shared/image-file";
 import {
   mimeTypes,
   shownSize,
+  typeName,
   type ImageInfo,
   type ImageType,
 } from "../shared/image-info";
@@ -71,7 +72,7 @@ export async function convert(
   const converted = await run({ file, info, to }, options);
   return {
     name: "done",
-    version: withChanges(info.heic ? "heic" : info.type, converted),
+    version: withChanges(typeName(info), converted),
     instead: converted.type === to ? undefined : to,
   };
 }

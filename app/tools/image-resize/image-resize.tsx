@@ -9,7 +9,7 @@ import type { Describe } from "../shared/batch-panels";
 import { editedName } from "../shared/file-names";
 import { batchToolSpec, ImageBatchTool } from "../shared/image-batch-tool";
 import { withChanges, type Changes } from "../shared/image-file";
-import { shownSize } from "../shared/image-info";
+import { shownSize, typeName } from "../shared/image-info";
 import { BeforeAfter, Caption, ChangeNotes } from "../shared/image-parts";
 import type { Resized } from "./engine";
 import {
@@ -32,7 +32,7 @@ const spec = batchToolSpec<Goal, ResizeDone>({
   work: async ({ file }, info, goal, options) => {
     const resized = await runResize({ file, info, goal }, options);
     return resized
-      ? { name: "done", version: withChanges(info.type, resized) }
+      ? { name: "done", version: withChanges(typeName(info), resized) }
       : { name: "kept" };
   },
   nameOf: (name, { type, width, height }) =>
@@ -87,6 +87,7 @@ function Advice({
           )
         : goal?.by === "pixels" &&
           !(goal.width && goal.height) && <Caption>{t.eachImage}</Caption>}
+      {items.some(({ info }) => info?.heic) && <Caption>{t.heicToJpg}</Caption>}
       <div role="status" className="text-note font-bold text-warning">
         {larger > 0 && !tooLarge && (
           <p>{single ? t.willEnlarge : t.someEnlarge(larger)}</p>

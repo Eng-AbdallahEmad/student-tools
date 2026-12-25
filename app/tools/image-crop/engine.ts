@@ -1,6 +1,7 @@
-import { contextOf, openImage, release } from "../shared/image-canvas";
+import { contextOf, release } from "../shared/image-canvas";
 import type { SavedImage } from "../shared/image-file";
 import type { ImageInfo } from "../shared/image-info";
+import { closePhoto, openPhoto } from "../shared/open-photo";
 import { drawable, encodeCanvas, savableType } from "../shared/save-image";
 import { turnedSize, type Frame, type Size, type Turns } from "./frame";
 
@@ -30,8 +31,8 @@ export async function cropImage(
   { file, info, cut }: CropRequest,
   onProgress: (share: number) => void,
 ): Promise<SavedImage> {
-  const bitmap = await openImage(file, info);
-  const original = { width: bitmap.width, height: bitmap.height };
+  const photo = await openPhoto(file, info, () => onProgress(0));
+  const original = { width: photo.width, height: photo.height };
   onProgress(0.5);
   const turns = cut?.turns ?? 0;
   const frame = cut?.frame ?? { x: 0, y: 0, ...turnedSize(original, turns) };
@@ -47,8 +48,8 @@ export async function cropImage(
   context.scale(width / frame.width, height / frame.height);
   context.translate(-frame.x, -frame.y);
   turn(context, original, turns);
-  context.drawImage(bitmap, 0, 0);
-  bitmap.close();
+  context.drawImage(photo, 0, 0);
+  closePhoto(photo);
   onProgress(0.7);
 
   const type = await savableType(info.type, canvas, info.mayBeTransparent);

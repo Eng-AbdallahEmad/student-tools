@@ -9,13 +9,8 @@ import type { ToolData } from "../load-tool";
 import type { Describe } from "../shared/batch-panels";
 import { editedName } from "../shared/file-names";
 import { batchToolSpec, ImageBatchTool } from "../shared/image-batch-tool";
-import { checkPhoto, type ImageType } from "../shared/image-info";
-import {
-  accept,
-  BeforeAfter,
-  Caption,
-  ChangeNotes,
-} from "../shared/image-parts";
+import type { ImageType } from "../shared/image-info";
+import { BeforeAfter, Caption, ChangeNotes } from "../shared/image-parts";
 import { convert, imageTypes, type ConvertDone } from "./convert";
 import { convertText, type ConvertText } from "./text";
 
@@ -26,8 +21,6 @@ const spec = batchToolSpec<ImageType, ConvertDone>({
   work: (chosen, info, to, options) => convert(chosen, info, to, options),
   nameOf: (name, { type }) => editedName(name, type),
   zipName: "images-converted.zip",
-  accept: `${accept},image/heic,image/heif,.heic,.heif`,
-  check: checkPhoto,
 });
 
 const describeIn =
@@ -133,17 +126,6 @@ export function ImageConvert({ tool }: { tool: ToolData }) {
           ),
         };
       }}
-      credits={
-        <>
-          {t.decoder}{" "}
-          <a
-            href="/licenses/libheif.txt"
-            className="inline-flex min-h-11 items-center font-bold text-line underline underline-offset-6 hover:text-action-strong hover:decoration-2"
-          >
-            {t.license}
-          </a>
-        </>
-      }
     />
   );
 }

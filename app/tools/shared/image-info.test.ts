@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vitest";
 
-import { checkImage, checkPhoto, shownSize } from "./image-info";
+import { checkImage, shownSize } from "./image-info";
 
 const text = (value: string) =>
   [...value].map((letter) => letter.charCodeAt(0));
@@ -96,19 +96,17 @@ describe("HEIC", () => {
       colors("Display P3"),
       box("irot", [3]),
     );
-    const check = await checkPhoto(photo);
+    const check = await checkImage(photo);
     if (!check.ok) throw new Error(check.problem);
     expect(shownSize(check.info)).toEqual({ width: 3024, height: 4032 });
     expect(check.info).toMatchObject({
       type: "jpg",
       heic: { wideColor: true },
     });
-    // Only for the tools that ask for it.
-    expect(await checkImage(photo)).toEqual(refused("wrong-type"));
   });
 
   test("normal colors, and no turn", async () => {
-    const check = await checkPhoto(
+    const check = await checkImage(
       heic("heic", size(640, 480), colors("sRGB")),
     );
     expect(check).toEqual({
@@ -125,21 +123,21 @@ describe("HEIC", () => {
 
   test("a real iPhone photo", async () => {
     const real = new Blob([readFileSync("e2e/fixtures/iphone.heic")]);
-    expect(await checkPhoto(real)).toMatchObject({
+    expect(await checkImage(real)).toMatchObject({
       ok: true,
       info: { width: 1512, height: 850, heic: { wideColor: true } },
     });
   });
 
   test("AVIF, a video and a cut file are refused", async () => {
-    expect(await checkPhoto(heic("avifmif1", size(9, 9)))).toEqual(
+    expect(await checkImage(heic("avifmif1", size(9, 9)))).toEqual(
       refused("wrong-type"),
     );
-    expect(await checkPhoto(heic("isommp42", size(9, 9)))).toEqual(
+    expect(await checkImage(heic("isommp42", size(9, 9)))).toEqual(
       refused("wrong-type"),
     );
     const real = new Blob([readFileSync("e2e/fixtures/iphone.heic")]);
-    expect(await checkPhoto(real.slice(0, 900))).toEqual(refused("damaged"));
+    expect(await checkImage(real.slice(0, 900))).toEqual(refused("damaged"));
   });
 });
 
@@ -250,10 +248,10 @@ describe("other files", () => {
     expect(await checkImage(file())).toEqual(refused("empty"));
   });
 
-  test("a PDF, a HEIC photo and a tiny file, whatever their name", async () => {
+  test("a PDF, a video and a tiny file, whatever their name", async () => {
     const pdf = file(...text("%PDF-1.7 and more text"));
-    const heic = file(0, 0, 0, 24, ...text("ftypheic"), ...fill(20));
-    for (const other of [pdf, heic, file(0xff, 0xd8)]) {
+    const video = file(0, 0, 0, 24, ...text("ftypisom"), ...fill(20));
+    for (const other of [pdf, video, file(0xff, 0xd8)]) {
       expect(await checkImage(other)).toEqual(refused("wrong-type"));
     }
   });

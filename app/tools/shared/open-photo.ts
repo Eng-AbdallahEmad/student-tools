@@ -2,7 +2,7 @@
 // its address (see public/licenses/libheif.txt).
 import decoderUrl from "libheif-js/libheif-wasm/libheif-bundle.mjs?url";
 
-import { contextOf, openImage, type Canvas } from "./image-canvas";
+import { contextOf, openImage, release, type Canvas } from "./image-canvas";
 import type { ImageInfo } from "./image-info";
 import { JobError } from "./job-error";
 
@@ -96,4 +96,10 @@ export async function openPhoto(
   const photo = photos.find((image) => image.is_primary()) ?? photos.at(0);
   if (!photo) throw new JobError("damaged");
   return draw(photo, info.heic.wideColor);
+}
+
+/** Gives the memory back now, not when the browser gets to it. */
+export function closePhoto(photo: ImageBitmap | Canvas) {
+  if (photo instanceof ImageBitmap) photo.close();
+  else release(photo);
 }

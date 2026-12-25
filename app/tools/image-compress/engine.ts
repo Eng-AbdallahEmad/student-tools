@@ -11,6 +11,7 @@ import {
   type ImageInfo,
   type ImageType,
 } from "../shared/image-info";
+import { closePhoto, openPhoto } from "../shared/open-photo";
 import {
   canSaveWebp,
   drawable,
@@ -56,11 +57,11 @@ export async function compressImage({
     onProgress?.(finished / steps);
   };
 
-  const bitmap = await openImage(file, info);
-  const original = { width: bitmap.width, height: bitmap.height };
+  const photo = await openPhoto(file, info, () => advance(0));
+  const original = { width: photo.width, height: photo.height };
   const { width, height } = drawable(original.width, original.height);
-  const full = drawn(bitmap, width, height);
-  bitmap.close();
+  const full = drawn(photo, width, height);
+  closePhoto(photo);
   const type = await resultType(info.type, () => full, info);
   advance(2);
 

@@ -23,6 +23,21 @@ import { excessBubbles } from "./quantity";
 // The panels for one image that look the same in every image tool. They only
 // show what they are given.
 
+/** The notice that the license of the HEIC decoder asks for. */
+export function DecoderCredits({ t }: { t: ImageText }) {
+  return (
+    <>
+      {t.decoder}{" "}
+      <a
+        href="/licenses/libheif.txt"
+        className="inline-flex min-h-11 items-center font-bold text-line underline underline-offset-6 hover:text-action-strong hover:decoration-2"
+      >
+        {t.license}
+      </a>
+    </>
+  );
+}
+
 /** Where the student chooses files, before there is one. */
 export function FirstChoice({
   t,

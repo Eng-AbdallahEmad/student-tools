@@ -50,10 +50,7 @@ export function imagesAr(count: number): string {
 export const imagesEn = (count: number) =>
   count === 1 ? "1 image" : `${count} images`;
 
-function arabic(
-  { verb, noun, onIt, notDone, rowNotDone }: ArabicAction,
-  heic: boolean,
-) {
+function arabic({ verb, noun, onIt, notDone, rowNotDone }: ArabicAction) {
   const stopped = {
     title: `توقف ${noun}`,
     text: "قد تكون الصورة أكبر مما يتحمله هذا الجهاز. قد يفيد إغلاق التطبيقات الأخرى.",
@@ -65,9 +62,7 @@ function arabic(
     },
     "wrong-type": {
       title: "هذا النوع من الملفات غير مدعوم",
-      text: heic
-        ? "تقبل هذه الأداة صور HEIC وJPG وPNG وWebP."
-        : "تقبل هذه الأداة صور JPG وPNG وWebP. صور HEIC تحوّلها أداة «تحويل صيغة الصور» إلى JPG.",
+      text: "تقبل هذه الأداة صور HEIC وJPG وPNG وWebP.",
     },
     animated: {
       title: "الصورة متحركة",
@@ -123,6 +118,9 @@ function arabic(
     dimensionsAre: (width: number, height: number, megapixels: string) =>
       `أبعاد الصورة ${dimensionsAr(width, height)}، أي ${ltr(megapixels)} ميجابكسل.`,
     megapixels: (count: string) => `${ltr(count)} ميجابكسل`,
+    heicToJpg: "صور HEIC تُحفظ بصيغة JPG.",
+    decoder: "يستخدم فتح صور HEIC مكتبة libheif، برخصة LGPL.",
+    license: "الرخصة",
     limitIs: "حد هذه الأداة",
     notCollege: "هذا حد الأداة، وليس حد موقع الكلية.",
     firstFix: "الحل الأول:",
@@ -180,10 +178,7 @@ function arabic(
 
 export type ImageText = ReturnType<typeof arabic>;
 
-function english(
-  { verb, ing, noun, done }: EnglishAction,
-  heic: boolean,
-): ImageText {
+function english({ verb, ing, noun, done }: EnglishAction): ImageText {
   const stopped = {
     title: `The ${noun} stopped`,
     text: "The image may be more than this device can handle. Closing other apps may help.",
@@ -219,6 +214,9 @@ function english(
     dimensionsAre: (width, height, megapixels) =>
       `The image is ${width}×${height}, which is ${megapixels} megapixels.`,
     megapixels: (count) => `${count} megapixels`,
+    heicToJpg: "HEIC photos are saved as JPG.",
+    decoder: "HEIC photos are opened with libheif, under the LGPL license.",
+    license: "License",
     limitIs: "The limit of this tool is",
     notCollege: "This is the tool's limit, not the college's.",
     firstFix: "First fix:",
@@ -234,9 +232,7 @@ function english(
       },
       "wrong-type": {
         title: "This type of file is not supported",
-        text: heic
-          ? "This tool accepts HEIC, JPG, PNG and WebP images."
-          : "This tool accepts JPG, PNG and WebP images. The “Convert images” tool turns HEIC photos into JPG.",
+        text: "This tool accepts HEIC, JPG, PNG and WebP images.",
       },
       animated: {
         title: "The image is animated",
@@ -302,6 +298,4 @@ function english(
 export const imageText = (
   ar: ArabicAction,
   en: EnglishAction,
-  /** The tool opens HEIC photos. */
-  { heic = false } = {},
-): Localized<ImageText> => ({ ar: arabic(ar, heic), en: english(en, heic) });
+): Localized<ImageText> => ({ ar: arabic(ar), en: english(en) });

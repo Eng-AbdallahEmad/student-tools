@@ -70,6 +70,25 @@ test("a row never shows a result as the size it had to be under", () => {
   ]);
 });
 
+test("a JPG that is larger than its HEIC original is never called smaller", () => {
+  for (const locale of ["ar", "en"] as const) {
+    const html = textOf(
+      renderToStaticMarkup(
+        createElement(TargetMissedPanel, {
+          locale,
+          file: { name: "a.heic", bytes: 100 * KB },
+          resultBytes: 110 * KB,
+          targetBytes: 90 * KB,
+          changes: { type: { from: "HEIC", to: "JPG" } },
+        }),
+      ),
+    );
+    expect(html).toContain(compressText[locale].missedLarger);
+    expect(html).toContain(compressText[locale].jpgLarger);
+    expect(html).not.toContain(compressText[locale].missed);
+  }
+});
+
 describe("different sizes never look equal, and share one unit", () => {
   test("a result 400 bytes over a 1 MB target", () => {
     const sizes = sizesIn(

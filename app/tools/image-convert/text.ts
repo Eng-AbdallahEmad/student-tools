@@ -16,7 +16,6 @@ const common = imageText(
     noun: "conversion",
     done: "converted",
   },
-  { heic: true },
 );
 
 const aboutAr: Record<ImageType, string> = {
@@ -42,8 +41,6 @@ const ar = {
   same: (type: string) => `الصورة بصيغة ${type} بالفعل`,
   sameWhy: "لا تحتاج إلى تحويل. يمكن استخدام الملف الأصلي كما هو.",
   rowSame: (type: string) => `بصيغة ${type} بالفعل، لذلك بقيت كما هي.`,
-  decoder: "يستخدم فتح صور HEIC مكتبة libheif، برخصة LGPL.",
-  license: "الرخصة",
 };
 
 export type ConvertText = typeof ar;
@@ -70,8 +67,6 @@ const en: ConvertText = {
   same: (type) => `The image is already a ${type}`,
   sameWhy: "It needs no conversion. You can use the original file as it is.",
   rowSame: (type) => `It is already a ${type}, so it was kept as it is.`,
-  decoder: "HEIC photos are opened with libheif, under the LGPL license.",
-  license: "License",
 };
 
 export const convertText: Localized<ConvertText> = { ar, en };

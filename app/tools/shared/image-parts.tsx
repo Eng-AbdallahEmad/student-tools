@@ -6,7 +6,9 @@ import type { ImageText } from "./image-text";
 
 // Small pieces that several panels share.
 
-export const accept = "image/jpeg,image/png,image/webp";
+/** The extensions too, because some phones give HEIC photos no type. */
+export const accept =
+  "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
 
 export interface ImageFile {
   name: string;

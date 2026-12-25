@@ -14,12 +14,14 @@ import {
   type Version,
 } from "../shared/image-file";
 import {
+  DecoderCredits,
   ProblemPanel,
   TooLargePanel,
   WorkingPanel,
 } from "../shared/image-panels";
 import { isReady } from "../shared/batch";
 import { readyBytes } from "../shared/batch-panels";
+import { typeName, type ImageInfo } from "../shared/image-info";
 import { JobError } from "../shared/job-error";
 import { overLimit, type OverLimit } from "../shared/limits";
 import {
@@ -30,12 +32,7 @@ import {
   type SeveralState,
 } from "../shared/several";
 import { useSteps } from "../shared/use-steps";
-import {
-  nameOf,
-  summaryOf,
-  workWith,
-  type CompressDone,
-} from "./batch";
+import { nameOf, summaryOf, workWith, type CompressDone } from "./batch";
 import { firstAnswer, type Goal, type SizeAnswer } from "./goal";
 import { fitsAlready, ignoresQuality, judge } from "./image";
 import {
@@ -81,6 +78,8 @@ type Result =
 interface ChosenState {
   name: "chosen";
   chosen: Chosen;
+  /** A HEIC photo always becomes a JPG. Known after the first bytes. */
+  heic?: boolean;
   previous?: Result;
 }
 
@@ -113,7 +112,7 @@ const bytesOf = ({ version, chosen }: Result) =>
 
 const compressItem = workWith(async (file, info, goal, options) => {
   const { version } = await runCompress({ file, info, goal }, options);
-  return withChanges(info.type, version);
+  return withChanges(typeName(info), version);
 });
 
 const download = (chosen: Chosen, version: Version) =>
@@ -167,7 +166,11 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
     // A file from a cloud app can take a while to read, so show it at once.
     const step = steps.go({ name: "chosen", chosen });
     const problem = await findProblem(chosen);
+    const check = await chosen.check;
     if (problem) step.update(problem);
+    else if (check.ok && check.info.heic) {
+      step.update({ name: "chosen", chosen, heic: true });
+    }
   }
 
   /** The question about the size, already open at the typed size. */
@@ -197,7 +200,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
       /** Where cancel leads. */
       back: ChosenState | Result;
       current?: Blob;
-      finish: (version: Version, strips?: Blob[]) => State;
+      finish: (version: Version, strips?: Blob[], info?: ImageInfo) => State;
     },
   ) {
     const { back, current, finish } = options;
@@ -224,7 +227,9 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
         },
       );
       if (step.signal.aborted) return;
-      step.update(finish(withChanges(check.info.type, version), parts));
+      step.update(
+        finish(withChanges(typeName(check.info), version), parts, check.info),
+      );
     } catch (error) {
       const code = error instanceof JobError ? error.code : "failed";
       step.update({
@@ -249,22 +254,29 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
       200,
     );
     const problem = await findProblem(chosen);
+    const check = await chosen.check;
     clearTimeout(slow);
+    if (step.signal.aborted) return;
+    if (!problem && check.ok && check.info.heic) {
+      compress(from, goal);
+      return;
+    }
     step.update(
       problem ?? { name: "kept", chosen, goal, version: null, previous },
     );
   }
 
   function start(from: ChosenState, goal: Goal) {
+    if (fitsAlready(from.chosen.file.size, goal)) void keep(from, goal);
+    else compress(from, goal);
+  }
+
+  function compress(from: ChosenState, goal: Goal) {
     const { chosen, previous } = from;
-    if (fitsAlready(chosen.file.size, goal)) {
-      void keep(from, goal);
-      return;
-    }
     void work(chosen, goal, {
       back: from,
-      finish: (version) => {
-        const verdict = judge(version.bytes, chosen.file.size, goal);
+      finish: (version, _, info) => {
+        const verdict = judge(version.bytes, chosen.file.size, goal, info);
         if (verdict === "kept") {
           const noQuality = ignoresQuality(goal, version);
           return {
@@ -285,7 +297,12 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
 
   /** The same image for another goal. The result stays one button away. */
   const askAgain = (result: Result) =>
-    steps.go({ name: "chosen", chosen: result.chosen, previous: result });
+    steps.go({
+      name: "chosen",
+      chosen: result.chosen,
+      heic: result.version?.changes.type?.from === "HEIC",
+      previous: result,
+    });
 
   function goSmaller(
     goal: SizeGoal,
@@ -333,6 +350,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
           <ChosenPanel
             locale={locale}
             file={state.chosen.shown}
+            heic={state.heic}
             answer={answer}
             onAnswer={setAnswer}
             onStart={(goal) => start(state, goal)}
@@ -514,7 +532,11 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
   }
 
   return (
-    <ToolPage tool={tool} ads={mayShowAds(state)}>
+    <ToolPage
+      tool={tool}
+      ads={mayShowAds(state)}
+      credits={<DecoderCredits t={t} />}
+    >
       <ToolStage state={state.name} announcement={announcement()}>
         {panel()}
       </ToolStage>

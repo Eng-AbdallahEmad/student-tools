@@ -1,7 +1,7 @@
-import type { FileCheck } from "../shared/image-info";
+import type { FileCheck } from "./image-info";
 
 /**
- * The largest image this tool opens. Pixels matter most: an open image takes
+ * The largest image that a tool opens. Pixels matter most: an open image takes
  * about 4 bytes of memory for each pixel, whatever the size of its file.
  * Both numbers are a cautious choice, not a measurement on real phones.
  * The half is for iPhones: their "24 MP" photos are 5712×4284, or 24.47 MP.

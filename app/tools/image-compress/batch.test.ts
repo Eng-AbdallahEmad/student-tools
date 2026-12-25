@@ -13,7 +13,7 @@ import {
   type Compress,
 } from "./batch";
 import type { Goal } from "./goal";
-import { maxInputBytes } from "./limits";
+import { maxInputBytes } from "../shared/limits";
 
 const goal: Goal = { by: "size", bytes: 500 };
 

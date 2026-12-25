@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 import { FileName } from "../../components/file-name";
-import type { Changes } from "./image";
-import type { CompressText } from "./text";
+import type { Changes } from "./image-file";
+import type { ImageText } from "./image-text";
 
 // Small pieces that several panels share.
 
@@ -57,7 +57,7 @@ export function ChangeNotes({
   t,
   changes,
 }: {
-  t: CompressText;
+  t: ImageText;
   changes?: Changes;
 }) {
   if (!changes?.type && !changes?.dimensions) return null;
@@ -75,7 +75,7 @@ export function BeforeAfter({
   original,
   result,
 }: {
-  t: CompressText;
+  t: ImageText;
   original: string;
   result: string;
 }) {

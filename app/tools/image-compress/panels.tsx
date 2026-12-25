@@ -1,33 +1,31 @@
 import { useState } from "react";
 
 import { Actions, Button, FileButton } from "../../components/button";
-import { DropArea } from "../../components/drop-area";
 import { FileName } from "../../components/file-name";
 import { Icon } from "../../components/icon";
 import { QuantityGrid } from "../../components/quantity-grid";
 import { NumberedSection, StatusSection } from "../../components/sheet-section";
 import type { Locale } from "../../i18n/locales";
-import { formatBytes, formatSizes } from "../../site/format-bytes";
-import { excessBubbles, resultBubbles, targetBubbles } from "./quantity";
-import { targetSizes, type Goal } from "./goal";
-import type { Changes } from "./image";
-import type { OverLimit } from "./limits";
+import { formatSizes } from "../../site/format-bytes";
+import type { Changes } from "../shared/image-file";
+import { BackButton, FirstChoice } from "../shared/image-panels";
 import {
   accept,
   BeforeAfter,
   Caption,
   ChangeNotes,
   FileLine,
-  megapixels,
   Size,
   type FilesHandler,
   type ImageFile,
-} from "./parts";
+} from "../shared/image-parts";
+import { resultBubbles, targetBubbles } from "../shared/quantity";
+import { targetSizes, type Goal } from "./goal";
 import { SizeQuestion, useStart, type AnswerProps } from "./size-question";
-import { compressText, type CompressText, type Problem } from "./text";
+import { compressText, type CompressText } from "./text";
 
-// One panel for each state of the tool. They only show what they are given:
-// image-compress.tsx does the work and decides which panel is on screen.
+// One panel for each state that only this tool has. They only show what they are
+// given: image-compress.tsx does the work and decides what is on screen.
 
 export function EmptyPanel({
   locale,
@@ -45,17 +43,7 @@ export function EmptyPanel({
     <>
       <SizeQuestion t={t} answer={answer} onAnswer={onAnswer} />
       <NumberedSection number={2} title={t.images}>
-        <DropArea label={t.drop} onFiles={onFiles}>
-          <FileButton icon="image" accept={accept} multiple onFiles={onFiles}>
-            {t.choose}
-          </FileButton>
-        </DropArea>
-        <p className="flex gap-2 text-note desk:hidden">
-          <span className="-ms-1 mt-0.5 text-line">
-            <Icon name="device" small />
-          </span>
-          {privacy}
-        </p>
+        <FirstChoice t={t} privacy={privacy} onFiles={onFiles} />
       </NumberedSection>
     </>
   );
@@ -103,7 +91,7 @@ export function ChosenPanel({
               : t.targetIs(targetBubbles(goal.bytes, file.bytes)))}
         </Caption>
         <Actions>
-          <Button onClick={start}>{t.compress}</Button>
+          <Button onClick={start}>{t.run}</Button>
           <FileButton
             variant="secondary"
             accept={accept}
@@ -116,65 +104,6 @@ export function ChosenPanel({
         </Actions>
       </NumberedSection>
     </>
-  );
-}
-
-export function WorkingPanel({
-  locale,
-  file,
-  percent,
-  onCancel,
-}: {
-  locale: Locale;
-  file: ImageFile;
-  percent: number;
-  onCancel?: () => void;
-}) {
-  const t = compressText[locale];
-  const done = Math.min(100, Math.max(0, Math.floor(percent)));
-  return (
-    <StatusSection tone="working" title={t.working}>
-      <FileLine name={file.name} size={formatBytes(file.bytes)} />
-      <div
-        role="progressbar"
-        aria-label={t.working}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={done}
-        aria-valuetext={t.progress(done)}
-      >
-        <QuantityGrid filled={done} />
-      </div>
-      <p className="figure text-figure desk:text-figure-lg">
-        <bdi dir="ltr">{done}%</bdi>
-      </p>
-      <Caption>{t.keepOpen}</Caption>
-      <Actions>
-        <Button variant="secondary" onClick={onCancel}>
-          {t.cancel}
-        </Button>
-      </Actions>
-    </StatusSection>
-  );
-}
-
-/** The way back to a version that is already finished. */
-function BackButton({
-  t,
-  bytes,
-  onBack,
-}: {
-  t: CompressText;
-  /** Undefined when there is no such version. */
-  bytes?: number;
-  onBack?: () => void;
-}) {
-  return (
-    bytes !== undefined && (
-      <Button variant="secondary" onClick={onBack}>
-        {t.back(formatBytes(bytes))}
-      </Button>
-    )
   );
 }
 
@@ -478,125 +407,6 @@ export function LowerClarityPanel({
           {t.downloadLower(smallerSize)}
         </Button>
       </Actions>
-    </StatusSection>
-  );
-}
-
-export function TooLargePanel({
-  locale,
-  file,
-  over,
-  onFiles,
-}: {
-  locale: Locale;
-  file: ImageFile;
-  over: OverLimit;
-  onFiles?: FilesHandler;
-}) {
-  const t = compressText[locale];
-  const byBytes = over.by === "bytes";
-  const [fileSize, limitSize] = formatSizes([
-    file.bytes,
-    ...(byBytes ? [over.limit] : []),
-  ]);
-  const amount = byBytes ? file.bytes : over.width * over.height;
-  return (
-    <StatusSection tone="danger" title={byBytes ? t.tooLarge : t.tooManyPixels}>
-      <FileLine name={file.name} size={fileSize} tooLarge={byBytes} />
-      <QuantityGrid filled={100} excess={excessBubbles(amount, over.limit)} />
-      {!byBytes && (
-        <p>
-          {t.dimensionsAre(
-            over.width,
-            over.height,
-            megapixels(amount, Math.ceil),
-          )}
-        </p>
-      )}
-      <p>
-        {t.limitIs}{" "}
-        <strong>
-          {byBytes ? (
-            <Size text={limitSize} />
-          ) : (
-            t.megapixels(megapixels(over.limit, Math.floor))
-          )}
-        </strong>
-        . {t.notCollege}
-      </p>
-      <p>
-        <strong>{t.firstFix}</strong> {t.reduceFirst}
-      </p>
-      <Actions>
-        <FileButton icon="image" accept={accept} multiple onFiles={onFiles}>
-          {t.chooseOther}
-        </FileButton>
-      </Actions>
-      <Caption>{t.notCompressed}</Caption>
-    </StatusSection>
-  );
-}
-
-/** Everything else that can stop the tool, with what helps. */
-export function ProblemPanel({
-  locale,
-  file,
-  problem,
-  current,
-  onBack,
-  onDownload,
-  onTryAgain,
-  onFiles,
-}: {
-  locale: Locale;
-  file: ImageFile;
-  problem: Problem;
-  /** The result that was there before this work. It is never lost. */
-  current?: {
-    bytes: number;
-    /** False when the original was the best version. */
-    canDownload: boolean;
-  };
-  onBack?: () => void;
-  onDownload?: () => void;
-  /** Only when the same file may work the next time. */
-  onTryAgain?: () => void;
-  onFiles?: FilesHandler;
-}) {
-  const t = compressText[locale];
-  const { title, text } = t.problems[problem];
-  return (
-    <StatusSection tone="danger" title={title}>
-      <FileLine name={file.name} size={formatBytes(file.bytes)} />
-      <p>{text}</p>
-      <Actions>
-        {current?.canDownload && (
-          <Button icon="download" onClick={onDownload}>
-            {t.downloadSize(formatBytes(current.bytes))}
-          </Button>
-        )}
-        <BackButton t={t} bytes={current?.bytes} onBack={onBack} />
-        {onTryAgain && (
-          <Button
-            variant={current ? "secondary" : "primary"}
-            onClick={onTryAgain}
-          >
-            {t.tryAgain}
-          </Button>
-        )}
-        {!current && (
-          <FileButton
-            variant={onTryAgain ? "secondary" : "primary"}
-            icon="image"
-            accept={accept}
-            multiple
-            onFiles={onFiles}
-          >
-            {t.chooseOther}
-          </FileButton>
-        )}
-      </Actions>
-      <Caption>{current ? t.currentKept : t.notCompressed}</Caption>
     </StatusSection>
   );
 }

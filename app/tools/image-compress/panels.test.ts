@@ -4,13 +4,10 @@ import { describe, expect, test } from "vitest";
 
 import type { BatchItem } from "./batch";
 import { firstAnswer } from "./goal";
-import {
-  ChosenPanel,
-  DonePanel,
-  TargetMissedPanel,
-  TooLargePanel,
-} from "./panels";
+import { ChosenPanel, DonePanel, TargetMissedPanel } from "./panels";
+import { TooLargePanel } from "../shared/image-panels";
 import { SeveralDonePanel } from "./several-panels";
+import { compressText } from "./text";
 
 const KB = 1000;
 const MB = 1000 * KB;
@@ -106,7 +103,7 @@ describe("different sizes never look equal, and share one unit", () => {
     const sizes = sizesIn(
       renderToStaticMarkup(
         createElement(TooLargePanel, {
-          locale: "ar",
+          t: compressText.ar,
           file: { name: "a.jpg", bytes: 50 * MB + 400 },
           over: { by: "bytes", limit: 50 * MB },
         }),

@@ -19,9 +19,28 @@ const sameType: Record<ImageType, RegExp> = {
   webp: /^webp$/i,
 };
 
-/** "photo.png" becomes "photo-compressed.jpg", so it is not mixed up later. */
-export function compressedName(original: string, type: ImageType): string {
-  const { stem, extension } = splitExtension(readableName(original));
-  const keep = extension !== null && sameType[type].test(extension);
-  return `${stem}-compressed.${keep ? extension : type}`;
+const extensionFor = (extension: string | null, type: ImageType) =>
+  extension !== null && sameType[type].test(extension) ? extension : type;
+
+/** True when a file name already ends like the real type of the file. */
+export function isNamedLike(name: string, type: ImageType): boolean {
+  const { extension } = splitExtension(name);
+  return extension !== null && sameType[type].test(extension);
 }
+
+/**
+ * "photo.png" becomes "photo-compressed.jpg". The word says what is different,
+ * so the copy and the original are not mixed up later.
+ */
+export function editedName(
+  original: string,
+  type: ImageType,
+  word?: string,
+): string {
+  const { stem, extension } = splitExtension(readableName(original));
+  const end = word === undefined ? "" : `-${word}`;
+  return `${stem}${end}.${extensionFor(extension, type)}`;
+}
+
+export const compressedName = (original: string, type: ImageType) =>
+  editedName(original, type, "compressed");

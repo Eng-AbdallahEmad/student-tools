@@ -5,64 +5,23 @@ import {
   release,
   type Canvas,
 } from "../shared/image-canvas";
+import type { SavedImage } from "../shared/image-file";
 import {
   mimeTypes,
   type ImageInfo,
   type ImageType,
 } from "../shared/image-info";
-import type { Goal } from "./goal";
-import { maxResultPixels } from "./limits";
 import {
-  maxTries,
-  searchUnderTarget,
-  type Attempt,
-  type Clarity,
-} from "./search";
+  canSaveWebp,
+  drawable,
+  encodeCanvas,
+  hasTransparency,
+} from "../shared/save-image";
+import type { Goal } from "./goal";
+import { maxTries, searchUnderTarget, type Clarity } from "./search";
 
 // The part that needs a browser. It runs in the worker, and also in the scripts
 // that compare quality, so both use exactly the same code.
-
-export interface Version extends Attempt {
-  blob: Blob;
-  type: ImageType;
-}
-
-export interface Compressed extends Version {
-  /** Dimensions of the original as people see it, after EXIF rotation. */
-  original: { width: number; height: number };
-}
-
-/** True when at least one pixel lets the background through. */
-function hasTransparency(canvas: Canvas): boolean {
-  const context = contextOf(canvas, { willReadFrequently: true });
-  const rows = 256;
-  for (let y = 0; y < canvas.height; y += rows) {
-    const height = Math.min(rows, canvas.height - y);
-    const { data } = context.getImageData(0, y, canvas.width, height);
-    for (let alpha = 3; alpha < data.length; alpha += 4) {
-      if (data[alpha] !== 255) return true;
-    }
-  }
-  return false;
-}
-
-async function encodeCanvas(
-  canvas: Canvas,
-  type: ImageType,
-  quality: number,
-): Promise<Version> {
-  const { width, height } = canvas;
-  const blob = await canvas.convertToBlob({ type: mimeTypes[type], quality });
-  return { blob, type, width, height, bytes: blob.size };
-}
-
-/** Safari opens WebP but cannot save it. It gives a PNG and no error. */
-async function canSaveWebp(): Promise<boolean> {
-  const canvas = new OffscreenCanvas(1, 1);
-  canvas.getContext("2d"); // Without a context there is nothing to save.
-  const { blob } = await encodeCanvas(canvas, "webp", 0.8);
-  return blob.type === mimeTypes.webp;
-}
 
 /** JPG when nothing is lost by it. A transparent image never becomes a JPG. */
 async function resultType(
@@ -88,7 +47,7 @@ export async function compressImage({
   clarity: Clarity;
   /** From 0 to 1. It counts the steps that are finished, never a guess. */
   onProgress?: (share: number) => void;
-}): Promise<Compressed> {
+}): Promise<SavedImage> {
   // Opening the file takes about as long as two encodings.
   const steps = 2 + (goal.by === "quality" ? 1 : maxTries);
   let finished = 0;
@@ -99,12 +58,7 @@ export async function compressImage({
 
   const bitmap = await openImage(file, info);
   const original = { width: bitmap.width, height: bitmap.height };
-  const fit = Math.min(
-    1,
-    Math.sqrt(maxResultPixels / (original.width * original.height)),
-  );
-  const width = Math.max(1, Math.floor(original.width * fit));
-  const height = Math.max(1, Math.floor(original.height * fit));
+  const { width, height } = drawable(original.width, original.height);
   const full = drawn(bitmap, width, height);
   bitmap.close();
   const type = await resultType(info.type, () => full, info);

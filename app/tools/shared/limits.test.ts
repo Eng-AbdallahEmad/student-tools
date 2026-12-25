@@ -1,16 +1,17 @@
 import { expect, test } from "vitest";
 
-import type { FileCheck } from "../shared/image-info";
+import type { FileCheck } from "./image-info";
 import { maxInputBytes, maxPixels, overLimit } from "./limits";
-import { imageCompress } from "./meta";
+import { tools } from "../registry";
 
 const image = (width: number, height: number): FileCheck => ({
   ok: true,
   info: { type: "jpg", width, height, mayBeTransparent: false },
 });
 
-test("the tool cannot go live before its limits are set", () => {
-  if (imageCompress.status === "live") {
+test("an image tool cannot go live before the limits are set", () => {
+  const live = tools.filter(({ status }) => status === "live");
+  if (live.some(({ category }) => category === "image")) {
     expect(maxInputBytes).toBeGreaterThan(0);
     expect(maxPixels).toBeGreaterThan(0);
   }

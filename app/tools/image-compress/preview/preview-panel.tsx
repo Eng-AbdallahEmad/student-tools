@@ -7,10 +7,7 @@ import {
   DonePanel,
   KeptPanel,
   LowerClarityPanel,
-  ProblemPanel,
   TargetMissedPanel,
-  TooLargePanel,
-  WorkingPanel,
 } from "../panels";
 import {
   SeveralChosenPanel,
@@ -19,11 +16,17 @@ import {
 } from "../several-panels";
 import type { BatchItem, ItemState } from "../batch";
 import type { ImageType } from "../../shared/image-info";
-import type { Changes } from "../image";
-import { maxInputBytes, maxPixels } from "../limits";
-import type { ImageFile } from "../parts";
+import type { Changes } from "../../shared/image-file";
+import { maxInputBytes, maxPixels } from "../../shared/limits";
+import type { ImageFile } from "../../shared/image-parts";
 import sampleClear from "./sample-clear.jpg";
 import sampleLower from "./sample-lower.jpg";
+import {
+  ProblemPanel,
+  TooLargePanel,
+  WorkingPanel,
+} from "../../shared/image-panels";
+import { compressText } from "../text";
 import { firstAnswer, type Goal, type SizeAnswer } from "../goal";
 import { previewPath, type PreviewState } from "./states";
 
@@ -248,7 +251,7 @@ export function PreviewPanel({
     case "working":
       return (
         <WorkingPanel
-          locale={locale}
+          t={compressText[locale]}
           file={photo}
           percent={62}
           onCancel={go("chosen")}
@@ -310,7 +313,7 @@ export function PreviewPanel({
     case "error":
       return (
         <TooLargePanel
-          locale={locale}
+          t={compressText[locale]}
           file={scan}
           over={{ by: "bytes", limit: maxInputBytes }}
           onFiles={go("chosen")}
@@ -319,7 +322,7 @@ export function PreviewPanel({
     case "too-many-pixels":
       return (
         <TooLargePanel
-          locale={locale}
+          t={compressText[locale]}
           file={{ ...photo, bytes: 18.2 * MB }}
           over={{
             by: "pixels",
@@ -333,7 +336,7 @@ export function PreviewPanel({
     case "damaged":
       return (
         <ProblemPanel
-          locale={locale}
+          t={compressText[locale]}
           file={photo}
           problem="damaged"
           onFiles={go("chosen")}
@@ -342,7 +345,7 @@ export function PreviewPanel({
     case "stopped":
       return (
         <ProblemPanel
-          locale={locale}
+          t={compressText[locale]}
           file={plan}
           problem="stuck"
           onTryAgain={go("working")}
@@ -352,7 +355,7 @@ export function PreviewPanel({
     case "smaller-failed":
       return (
         <ProblemPanel
-          locale={locale}
+          t={compressText[locale]}
           file={plan}
           problem="stuck"
           current={{ bytes: 312 * KB, canDownload: true }}
@@ -469,7 +472,7 @@ export function PreviewPanel({
             onAnswer={setAnswer}
           />
           <WorkingPanel
-            locale={locale}
+            t={compressText[locale]}
             file={hard.oneLongWord}
             percent={100 / 3}
           />
@@ -492,7 +495,7 @@ export function PreviewPanel({
             targetBytes={200 * KB}
           />
           <TooLargePanel
-            locale={locale}
+            t={compressText[locale]}
             file={hard.emoji}
             over={{ by: "bytes", limit: maxInputBytes }}
           />

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { locales } from "../../i18n/locales";
-import { resultBubbles } from "./quantity";
+import { resultBubbles } from "../shared/quantity";
 import { compressText } from "./text";
 
 const KB = 1000;

@@ -1,6 +1,7 @@
 import type { ImageInfo } from "../shared/image-info";
 import { serveImageJob } from "../shared/serve-image-job";
-import { compressImage, sameStrips, type Compressed } from "./engine";
+import type { SavedImage } from "../shared/image-file";
+import { compressImage, sameStrips } from "./engine";
 import type { Goal } from "./goal";
 import { lessClarity, normalClarity } from "./search";
 
@@ -16,7 +17,7 @@ export interface CompressRequest {
 }
 
 export interface CompressResult {
-  version: Compressed;
+  version: SavedImage;
   /** The same part of the current and of the new version. */
   strips?: Blob[];
 }

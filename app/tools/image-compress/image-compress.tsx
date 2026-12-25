@@ -5,57 +5,54 @@ import { ToolStage } from "../../components/tool-stage";
 import { getMessages } from "../../i18n/messages";
 import { formatBytes } from "../../site/format-bytes";
 import type { ToolData } from "../load-tool";
-import { compressedName } from "../shared/file-names";
-import { JobError } from "../shared/job-error";
-import { saveFile } from "../shared/save-file";
-import { useSteps } from "../shared/use-steps";
-import { makeZip } from "../shared/zip";
-import {
-  afterCancel,
-  batchFrom,
-  isReady,
-  problemFrom,
-  runBatch,
-  startAgain,
-  summaryOf,
-  withState,
-  zipEntries,
-  type BatchItem,
-  type BatchProgress,
-  type Compress,
-} from "./batch";
-import type { Compressed } from "./engine";
-import { firstAnswer, type Goal, type SizeAnswer } from "./goal";
 import {
   chosenFrom,
-  fitsAlready,
-  ignoresQuality,
-  judge,
   mayPass,
   withChanges,
   type Chosen,
+  type Problem,
   type Version,
-} from "./image";
-import { overLimit, type OverLimit } from "./limits";
+} from "../shared/image-file";
+import {
+  ProblemPanel,
+  TooLargePanel,
+  WorkingPanel,
+} from "../shared/image-panels";
+import { isReady } from "../shared/batch";
+import { readyBytes } from "../shared/batch-panels";
+import { JobError } from "../shared/job-error";
+import { overLimit, type OverLimit } from "../shared/limits";
+import {
+  itemSaver,
+  saveVersion,
+  severalSteps,
+  showsProblem,
+  type SeveralState,
+} from "../shared/several";
+import { useSteps } from "../shared/use-steps";
+import {
+  nameOf,
+  summaryOf,
+  workWith,
+  type CompressDone,
+} from "./batch";
+import { firstAnswer, type Goal, type SizeAnswer } from "./goal";
+import { fitsAlready, ignoresQuality, judge } from "./image";
 import {
   ChosenPanel,
   DonePanel,
   EmptyPanel,
   KeptPanel,
   LowerClarityPanel,
-  ProblemPanel,
   TargetMissedPanel,
-  TooLargePanel,
-  WorkingPanel,
 } from "./panels";
 import { runCompress } from "./run";
 import {
-  readyBytes,
   SeveralChosenPanel,
   SeveralDonePanel,
   SeveralWorkingPanel,
 } from "./several-panels";
-import { compressText, type Problem } from "./text";
+import { compressText } from "./text";
 
 type SizeGoal = Extract<Goal, { by: "size" }>;
 
@@ -87,14 +84,6 @@ interface ChosenState {
   previous?: Result;
 }
 
-interface SeveralDone {
-  name: "several-done";
-  items: BatchItem[];
-  goal: Goal;
-  stopped: Problem | null;
-  previous?: SeveralDone;
-}
-
 type State =
   | { name: "empty" }
   | ChosenState
@@ -117,33 +106,20 @@ type State =
       previous?: Result;
       tryAgain?: () => void;
     }
-  | { name: "several-chosen"; items: BatchItem[]; previous?: SeveralDone }
-  | {
-      name: "several-working";
-      items: BatchItem[];
-      goal: Goal;
-      progress: BatchProgress;
-      previous?: SeveralDone;
-    }
-  | SeveralDone;
+  | SeveralState<Goal, CompressDone>;
 
 const bytesOf = ({ version, chosen }: Result) =>
   version ? version.bytes : chosen.shown.bytes;
 
-const compressForBatch: Compress = async (file, info, goal, options) => {
+const compressItem = workWith(async (file, info, goal, options) => {
   const { version } = await runCompress({ file, info, goal }, options);
   return withChanges(info.type, version);
-};
+});
 
-const zipName = "images-compressed.zip";
+const download = (chosen: Chosen, version: Version) =>
+  saveVersion(chosen, version, nameOf);
 
-const download = ({ file }: Chosen, { blob, type }: Compressed) =>
-  saveFile(blob, compressedName(file.name, type));
-
-/** Outside the component, so finished rows are not drawn again. */
-const downloadItem = (item: BatchItem) => {
-  if ("version" in item.state) download(item, item.state.version);
-};
+const downloadItem = itemSaver(nameOf);
 
 /** Adverts never stand on a page that waits or reports a problem. */
 function mayShowAds(state: State): boolean {
@@ -155,11 +131,7 @@ function mayShowAds(state: State): boolean {
       return false;
     case "several-chosen":
     case "several-done":
-      return (
-        !state.items.some(({ state: { name } }) =>
-          ["problem", "too-large"].includes(name),
-        ) && !("stopped" in state && state.stopped)
-      );
+      return !showsProblem(state);
     default:
       return true;
   }
@@ -171,6 +143,13 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
   const [answer, setAnswer] = useState<SizeAnswer>(firstAnswer);
   const [state, steps] = useSteps<State>({ name: "empty" });
 
+  const several = severalSteps<State, Goal, CompressDone>({
+    steps,
+    work: compressItem,
+    nameOf,
+    zipName: "images-compressed.zip",
+  });
+
   // The browser keeps these pictures in memory until they are released.
   const strips = state.name === "less-clear" ? state.strips : null;
   useEffect(
@@ -180,7 +159,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
 
   function choose(files: File[]) {
     if (files.length === 1) void chooseOne(files[0]);
-    else chooseSeveral(files);
+    else several.choose(files);
   }
 
   async function chooseOne(file: File) {
@@ -189,68 +168,6 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
     const step = steps.go({ name: "chosen", chosen });
     const problem = await findProblem(chosen);
     if (problem) step.update(problem);
-  }
-
-  function chooseSeveral(files: File[]) {
-    const items = batchFrom(files);
-    const step = steps.go({ name: "several-chosen", items });
-    for (const { id, file, check } of items) {
-      void check.then((result) => {
-        const problem = problemFrom(file.size, result);
-        if (!problem) return;
-        step.update((now) =>
-          now.name === "several-chosen"
-            ? { ...now, items: withState(now.items, id, problem) }
-            : now,
-        );
-      });
-    }
-  }
-
-  /** Compresses the images that are not ready yet, and keeps the others. */
-  async function startSeveral(
-    { items, previous }: { items: BatchItem[]; previous?: SeveralDone },
-    goal: Goal,
-  ) {
-    const step = steps.go({
-      name: "several-working",
-      items,
-      goal,
-      progress: { share: 0, position: 1, total: items.length },
-      previous,
-    });
-    const update = (
-      change: (now: { items: BatchItem[]; progress: BatchProgress }) => object,
-    ) =>
-      step.update((now) =>
-        now.name === "several-working" ? { ...now, ...change(now) } : now,
-      );
-    const stopped = await runBatch({
-      items,
-      goal,
-      signal: step.signal,
-      compress: compressForBatch,
-      onItem: (id, state) =>
-        update((now) => ({ items: withState(now.items, id, state) })),
-      onProgress: (progress) => update(() => ({ progress })),
-    });
-    step.update((now) =>
-      now.name === "several-working"
-        ? { name: "several-done", items: now.items, goal, stopped, previous }
-        : now,
-    );
-  }
-
-  /** Stops at once, and keeps every image that is ready. */
-  function cancelSeveral() {
-    steps.go((now) => {
-      if (now.name !== "several-working") return now;
-      const { goal, previous } = now;
-      const items = afterCancel(now.items);
-      return items.some(isReady)
-        ? { name: "several-done", items, goal, stopped: null, previous }
-        : { name: "several-chosen", items, previous };
-    });
   }
 
   /** The question about the size, already open at the typed size. */
@@ -399,15 +316,6 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
 
   const another = () => steps.go({ name: "empty" });
 
-  async function downloadZip(items: BatchItem[]) {
-    const { signal } = steps.current();
-    const zip = await makeZip(zipEntries(items));
-    if (!signal.aborted) saveFile(zip, zipName);
-  }
-
-  const backTo = (previous?: SeveralDone) =>
-    previous && (() => void steps.go(previous));
-
   function panel() {
     switch (state.name) {
       case "empty":
@@ -436,7 +344,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
       case "working":
         return (
           <WorkingPanel
-            locale={locale}
+            t={t}
             file={state.chosen.shown}
             percent={state.share * 100}
             onCancel={() => steps.go(state.back)}
@@ -508,7 +416,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
       case "too-large":
         return (
           <TooLargePanel
-            locale={locale}
+            t={t}
             file={state.chosen.shown}
             over={state.over}
             onFiles={choose}
@@ -518,7 +426,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
         const { previous } = state;
         return (
           <ProblemPanel
-            locale={locale}
+            t={t}
             file={state.chosen.shown}
             problem={state.problem}
             current={
@@ -543,9 +451,9 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
             items={state.items}
             answer={answer}
             onAnswer={setAnswer}
-            onStart={(goal) => void startSeveral(state, goal)}
+            onStart={(goal) => void several.start(state, goal)}
             onFiles={choose}
-            onBack={backTo(state.previous)}
+            onBack={several.back(state.previous)}
           />
         );
       case "several-working":
@@ -555,7 +463,7 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
             items={state.items}
             goal={state.goal}
             progress={state.progress}
-            onCancel={cancelSeveral}
+            onCancel={several.cancel}
             onDownload={downloadItem}
           />
         );
@@ -569,17 +477,13 @@ export function ImageCompress({ tool }: { tool: ToolData }) {
             goal={state.goal}
             stopped={state.stopped}
             onDownload={downloadItem}
-            onDownloadAll={() => downloadZip(state.items)}
-            onRest={() => void startSeveral(state, state.goal)}
+            onDownloadAll={() => several.downloadZip(state.items)}
+            onRest={() => void several.start(state, state.goal)}
             onSetSize={() => {
               askForSize();
-              steps.go({
-                name: "several-chosen",
-                items: startAgain(state.items),
-                previous: { ...state, previous: undefined },
-              });
+              several.askAgain(state);
             }}
-            onBack={complete ? undefined : backTo(state.previous)}
+            onBack={complete ? undefined : several.back(state.previous)}
             onAnother={another}
           />
         );

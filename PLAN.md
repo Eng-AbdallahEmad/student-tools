@@ -279,6 +279,12 @@ Decide after launch, from what students ask for.
 - Site icon. There is none now, because the site name is not final. A filled answer bubble would fit the design.
 - Batch 03: when a tool changes state without a page load, announce it from a live region that is already on the page, and move the keyboard focus to the new state. The preview pages cannot show this.
 - Batch 03: check the type of dropped files. The file picker filters them, but a drop does not.
+- Batch 03, found by break-ui:
+  - Add the state "not smaller, so the original is kept". Today a larger result would look like a success.
+  - Reject empty files.
+  - Decide how much of a long name phones show. Two names that differ only in the middle can look the same.
+  - Show names such as `%D9%88%D8%A7…` as readable Arabic.
+  - Cut the clarity preview to a wide strip with writing, and handle an image that does not load.
 - Batch 03: set `maxInputBytes` in `app/tools/image-compress/limits.ts` from tests on a real phone. A test stops the tool from going live without it.
 - Batch 09: check if the host adds a trailing slash (`/ar` to `/ar/`). If it does, use that form in links and canonical URLs, to avoid a redirect on every page load.
 - Add `eslint-plugin-jsx-a11y` when it supports ESLint 10.
